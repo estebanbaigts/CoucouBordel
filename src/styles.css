@@ -547,6 +547,7 @@ button {
 }
 .np-eq i {
   width: 3px;
+  height: 9px;
   background: var(--yellow);
   border-radius: 2px;
   animation: eq 0.5s ease-in-out infinite alternate;

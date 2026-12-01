@@ -38,6 +38,7 @@ export function HUD() {
 
   useEffect(() => {
     const ctx = gsap.context(() => {
+      if (useStore.getState().reducedMotion) return
       gsap.from('.hud-top > *', { y: -40, opacity: 0, stagger: 0.08, duration: 0.7, ease: 'back.out(2)' })
       gsap.from('.hud-bottom > *', { y: 40, opacity: 0, stagger: 0.08, duration: 0.7, ease: 'back.out(2)', delay: 0.2 })
     }, root)
