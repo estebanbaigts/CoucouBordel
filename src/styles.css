@@ -482,6 +482,90 @@ button {
   }
 }
 
+/* lecteur du DJ set */
+.now-playing {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 64px;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 12px;
+  background: var(--ink);
+  color: var(--cream);
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--pink);
+  font-size: 12px;
+  font-weight: 800;
+  animation: fadein 0.4s;
+  max-width: calc(100vw - 2 * var(--gutter));
+}
+.now-playing.is-drop {
+  background: var(--pink);
+  box-shadow: 3px 3px 0 var(--ink);
+  animation: wobble 0.24s ease-in-out infinite alternate;
+}
+.np-title {
+  font-stretch: 125%;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.np-meta {
+  opacity: 0.75;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.np-skip {
+  border: 2px solid var(--cream);
+  background: transparent;
+  color: var(--cream);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.np-skip:hover:not(:disabled) {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--yellow);
+}
+.np-skip:disabled {
+  opacity: 0.4;
+  cursor: wait;
+}
+.np-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.np-eq i {
+  width: 3px;
+  background: var(--yellow);
+  border-radius: 2px;
+  animation: eq 0.5s ease-in-out infinite alternate;
+}
+.np-eq i:nth-child(2) {
+  animation-delay: -0.2s;
+}
+.np-eq i:nth-child(3) {
+  animation-delay: -0.35s;
+}
+@keyframes eq {
+  from {
+    height: 3px;
+  }
+  to {
+    height: 14px;
+  }
+}
+
 /* ———————————— THE CREW ———————————— */
 .crew-list {
   position: fixed;
@@ -910,6 +994,15 @@ button {
   }
   .hud-object {
     bottom: 120px;
+  }
+  .now-playing {
+    top: 104px;
+    bottom: auto;
+    left: var(--gutter);
+    right: var(--gutter);
+  }
+  .np-meta {
+    display: none;
   }
   .crew-list {
     top: auto;

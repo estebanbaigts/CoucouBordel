@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { CrewId } from '../config/crew'
+import type { NowPlaying } from '../audio/dj/DJSet'
 
 export type Phase = 'loading' | 'intro' | 'explore' | 'final'
 export type CamMode = 'intro' | 'overview' | 'close' | 'top' | 'free' | 'focus' | 'booth' | 'final'
@@ -23,6 +24,9 @@ type State = {
   pokes: Record<string, number>
   quality: 'high' | 'low'
   sceneReady: boolean
+  /** morceau en cours du DJ set (null si rien ne joue) */
+  nowPlaying: NowPlaying | null
+  setNowPlaying: (n: NowPlaying | null) => void
   setSceneReady: () => void
 
   setPhase: (p: Phase) => void
@@ -56,6 +60,8 @@ export const useStore = create<State>((set, get) => ({
   pokes: {},
   quality: 'high',
   sceneReady: false,
+  nowPlaying: null,
+  setNowPlaying: (nowPlaying) => set({ nowPlaying }),
   setSceneReady: () => set({ sceneReady: true }),
 
   setPhase: (phase) => set({ phase }),

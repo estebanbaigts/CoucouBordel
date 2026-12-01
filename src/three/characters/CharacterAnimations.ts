@@ -16,6 +16,8 @@ export type AnimCtx = {
   /** 0..1, pour le personnage qui marche */
   walk: number
   walkPhase: number
+  /** temps (en beats) écoulés depuis le dernier drop */
+  sinceDrop: number
   /** 0..1 lissé : personnage sélectionné (caméra sur lui) */
   focus: number
 }
@@ -121,7 +123,7 @@ const behaviours: Record<CrewMember['behaviour'], (rig: Rig, c: AnimCtx) => void
     rig.head.current!.rotation.x = 0.18 + c.pulse * 0.3 * e
     rig.body.current!.rotation.x = 0.08 + c.pulse * 0.08 * e
     rig.body.current!.rotation.y = S((c.bt * PI) / 2) * 0.12
-    const handsUp = c.dj && Math.floor(c.bt / 4) % 8 === 7
+    const handsUp = c.dj && (Math.floor(c.bt / 4) % 8 === 7 || c.sinceDrop < 8)
     if (handsUp) {
       raise(rig, 2.7 + S(c.bt * PI * 2) * 0.2, 2.7 - S(c.bt * PI * 2) * 0.2)
       rig.root.current!.position.y = Math.abs(S(c.bt * PI)) * 0.2

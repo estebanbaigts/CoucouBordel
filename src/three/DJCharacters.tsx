@@ -134,6 +134,7 @@ function Actor({ member, index }: { member: CrewMember; index: number }) {
       pointer: state.pointer,
       walk: m.walk,
       walkPhase: m.walkPhase,
+      sinceDrop: beat.t - beat.dropAt,
       focus: m.focus,
     })
 

@@ -3,6 +3,8 @@ import gsap from 'gsap'
 import { useStore, type CamMode, type TimeOfDay } from '../state/store'
 import { SITE } from '../config/site'
 import { Logo } from './Logo'
+import { audio } from '../audio/AudioManager'
+import type { SectionName } from '../audio/dj/arrangement'
 
 const CAMS: { id: CamMode; label: string }[] = [
   { id: 'overview', label: 'Global' },
@@ -11,6 +13,16 @@ const CAMS: { id: CamMode; label: string }[] = [
   { id: 'booth', label: 'Cabine DJ' },
   { id: 'free', label: 'Libre' },
 ]
+const SECTION_LABEL: Record<SectionName, string> = {
+  intro: 'intro',
+  groove: 'groove',
+  break: 'break',
+  build: 'ça monte…',
+  drop: 'DROP',
+  outro: 'outro',
+}
+const TRANSITION_LABEL = { blend: 'fondu', filter: 'filtre', echo: 'écho', slam: 'cut' } as const
+
 const TODS: { id: TimeOfDay; label: string }[] = [
   { id: 'day', label: 'Jour' },
   { id: 'sunset', label: 'Sunset' },
@@ -20,7 +32,7 @@ const TODS: { id: TimeOfDay; label: string }[] = [
 /** Interface d'exploration : discrète, posée sur les bords, jamais devant le bateau. */
 export function HUD() {
   const root = useRef<HTMLDivElement>(null!)
-  const { panel, camMode, tod, djActive, soundOn, hovered } = useStore()
+  const { panel, camMode, tod, djActive, soundOn, hovered, nowPlaying } = useStore()
   const st = useStore.getState
   const [hint, setHint] = useState(true)
 
@@ -86,6 +98,24 @@ export function HUD() {
 
       {hint && <div className="hud-hint">Glisse pour tourner · molette / pincer pour zoomer · clique sur les persos et les objets</div>}
       {hoverLabel && <div className="hud-object">{hoverLabel}</div>}
+
+      {nowPlaying && (
+        <div className={`now-playing ${nowPlaying.section === 'drop' ? 'is-drop' : ''}`} aria-live="polite">
+          <span className="np-eq" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="np-title">{nowPlaying.title}</span>
+          <span className="np-meta">
+            {nowPlaying.style} ·{' '}
+            {nowPlaying.transition ? `transition ${TRANSITION_LABEL[nowPlaying.transition]}` : SECTION_LABEL[nowPlaying.section]}
+          </span>
+          <button className="np-skip" onClick={() => audio.skip()} disabled={!!nowPlaying.transition} title="Morceau suivant (N)">
+            Suivant ⏭
+          </button>
+        </div>
+      )}
 
       <div className="hud-bottom">
         <div className="chip-group" role="group" aria-label="Caméra">

@@ -13,6 +13,8 @@ export function InteractionManager() {
   const djActive = useStore((s) => s.djActive)
   const soundOn = useStore((s) => s.soundOn)
 
+  useEffect(() => audio.onNowPlaying(useStore.getState().setNowPlaying), [])
+
   useEffect(() => {
     document.body.style.cursor = hovered ? 'pointer' : ''
   }, [hovered])
@@ -51,6 +53,7 @@ export function InteractionManager() {
         st.setPanel('crew')
         st.select(CREW[n - 1].id)
       }
+      if (e.key.toLowerCase() === 'n') audio.skip()
       if (e.key === ' ') {
         e.preventDefault()
         st.toggleDJ()

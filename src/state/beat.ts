@@ -9,4 +9,6 @@ export const beat = {
   pulse: 0,
   /** intensité globale : faible au repos, forte quand la cabine DJ est lancée */
   energy: 0.25,
+  /** temps (en beats) du dernier drop, pour les réactions visuelles */
+  dropAt: -999,
 }
