@@ -84,12 +84,28 @@ Mascottes **originales** : elles ne représentent pas l'apparence physique des D
 
 Tous ont des pupilles qui suivent le curseur, un saut et leur nom au survol, un saut vrillé et une fiche au clic.
 
+### Le DJ set génératif
+
+Quand on lance la cabine avec le son activé, un DJ set est **composé et mixé en direct** dans le navigateur (Web Audio, aucun sample, aucune musique existante). Il est différent à chaque fois.
+
+- **Des morceaux tous différents** : sept styles (house, acid, disco, tech, garage, trance, afro), chacun tiré avec sa tonalité, sa gamme, ses rythmes, sa basse, ses accords, sa mélodie, ses sons et un titre. Le tempo du set est tiré entre 120 et 126 BPM, et deux morceaux voisins restent dans des tonalités compatibles.
+- **Une vraie structure** : intro → groove → break (nappes, voix, réverb) → montée (riser, roulement de caisse claire, filtre qui s'ouvre, silence d'un temps) → **drop** (impact, sub qui descend, parfois une corne) → parfois un deuxième break et un deuxième drop → outro.
+- **Des transitions de DJ variées** entre deux platines virtuelles :
+  - _fondu_ sur 16 mesures avec échange des basses à mi-parcours ;
+  - _filtre_ : le morceau sortant se vide par le passe-haut pendant que le suivant s'ouvre ;
+  - _écho_ : coupure dans un écho qui s'étire, le suivant entre sur son groove ;
+  - _cut_ : une mesure de tension puis le suivant tombe directement sur son drop.
+- **Des effets en cours de morceau** : écho sur un clap, rafales, creux de filtre, envoi d'écho, bain de réverb.
+- **L'interface** affiche le morceau, son style et la section en cours, avec un bouton _Suivant_ (touche `N`). Les lumières suivent l'énergie (calmes pendant le break, à fond sur le drop) et le crew lève les bras au drop.
+
+Le code est dans [`src/audio/dj/`](src/audio/dj) : `instruments.ts` (synthés et percussions), `tracks.ts` (styles et générateur), `arrangement.ts` (structure), `Deck.ts` (une platine et sa chaîne d'effets), `DJSet.ts` (horloge, enchaînements et transitions).
+
 ### Interactions
 
 - **Caméra** : Global · Proche · Dessus · Cabine DJ · Libre (orbite, pan, `ZQSD` / `WASD` / flèches) · suivi de personnage. Au doigt : glisser pour tourner, pincer pour zoomer.
 - **Objets cliquables** : cabine DJ (lance le show), boule à facettes (jour ↔ nuit), cheminée (corne de brume et fumée), sapin, piles de cadeaux (confettis), flamant remorqué, objets flottants, vinyles volants, étoiles.
 - **Ambiance** : Jour, Sunset, Nuit (guirlandes, hublots et reflets s'allument la nuit).
-- **Clavier** : `1` à `5` sélectionnent le crew, `Espace` lance ou coupe le DJ, `Échap` ferme.
+- **Clavier** : `1` à `5` sélectionnent le crew, `Espace` lance ou coupe le DJ, `N` passe au morceau suivant, `Échap` ferme.
 
 ---
 
@@ -106,7 +122,7 @@ Tout le contenu éditable est dans [`src/config/`](src/config). **Aucune informa
 
 **Affiches** : déposer l'image dans `src/assets/posters/` et l'importer dans `events.ts`.
 
-**Audio** : déposer les fichiers dans `public/audio/` et les déclarer dans `audio.ts` (indiquer `bpm` pour caler les lumières sur la musique). Tant que la liste est vide, la cabine joue un petit groove synthétisé en Web Audio (aucun sample, aucune musique commerciale). Le son est **coupé par défaut** : il ne démarre que si l'utilisateur active « Son » puis lance le DJ.
+**Audio** : déposer les fichiers dans `public/audio/` et les déclarer dans `audio.ts` (indiquer `bpm` pour caler les lumières sur la musique) : ils sont enchaînés en fondu. Tant que la liste est vide, la cabine joue le **DJ set génératif** décrit plus bas. Le son est **coupé par défaut** : il ne démarre que si l'utilisateur active « Son » puis lance le DJ.
 
 ---
 
@@ -140,7 +156,13 @@ src/
 │   ├── env.ts              ambiance jour / sunset / nuit, tweenée par GSAP, lue à chaque frame
 │   └── beat.ts             horloge musicale partagée (lumières, enceintes, danse)
 ├── audio/
-│   └── AudioManager.ts     extraits fournis ou groove synthétisé, corne de brume
+│   ├── AudioManager.ts     point d'entrée : master, DJ set ou extraits fournis, bruitages
+│   └── dj/
+│       ├── instruments.ts  batterie, basses, accords, nappes, mélodies, voix, FX (synthèse)
+│       ├── tracks.ts       sept styles et générateur de morceaux
+│       ├── arrangement.ts  structure des morceaux (intro, break, montée, drop…)
+│       ├── Deck.ts         une platine : lecture pas à pas + chaîne d'effets
+│       └── DJSet.ts        horloge maître, file de morceaux, transitions
 ├── three/
 │   ├── BoatScene.tsx       Canvas, réglages de performance, ambiance
 │   ├── OceanEnvironment.tsx  lumières, brouillard, mer, ciel, objets flottants
@@ -197,6 +219,6 @@ Pour remplacer une mascotte, garder les groupes du rig (`root`, `body`, `head`, 
 ## Pistes suivantes
 
 1. Remplacer les mascottes par des modèles Blender une fois les références des DJs reçues.
-2. Ajouter les extraits audio autorisés et un analyseur de fréquences pour piloter les lumières.
+2. Ajouter les extraits audio autorisés (ils remplacent le set génératif) et un analyseur de fréquences pour piloter les lumières.
 3. Compression KTX2 / Draco si des assets externes arrivent.
 4. Ajouter les prochains events dès qu'ils sont annoncés.
