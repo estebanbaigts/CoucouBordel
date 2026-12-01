@@ -13,6 +13,7 @@ Site 3D interactif du collectif parisien **COUCOU BORDEL** : un bateau-fête à 
 - [Démarrer](#démarrer)
 - [Scripts](#scripts)
 - [Ce que contient l'expérience](#ce-que-contient-lexpérience)
+- [Déploiement](#déploiement)
 - [Configurer le contenu](#configurer-le-contenu)
 - [Direction artistique](#direction-artistique)
 - [Architecture](#architecture)
@@ -42,6 +43,14 @@ Puis ouvrir http://localhost:5173.
 | `npm run preview`      | Sert le build de `dist/`                                                                                                |
 | `npm run typecheck`    | Vérification TypeScript seule                                                                                           |
 | `npm run format`       | Formatage Prettier (`format:check` pour vérifier)                                                                       |
+
+## Déploiement
+
+Le site est publié sur **GitHub Pages** : https://estebanbaigts.github.io/CoucouBordel/
+
+Chaque push sur `main` déclenche [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), qui installe les dépendances, build le site avec le bon chemin de base (`BASE_PATH=/<nom-du-repo>/`) et le publie. On peut aussi le relancer à la main depuis l'onglet **Actions** (« Run workflow »).
+
+Prérequis, une seule fois : dans **Settings → Pages**, la source doit être **GitHub Actions**.
 
 ---
 
