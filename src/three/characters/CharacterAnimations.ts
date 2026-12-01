@@ -1,0 +1,211 @@
+import type { Rig } from './rig'
+import type { CrewMember } from '../../config/crew'
+
+export type AnimCtx = {
+  t: number
+  /** temps musical en beats */
+  bt: number
+  pulse: number
+  energy: number
+  /** 0..1 lissé */
+  hover: number
+  /** secondes depuis la dernière animation spéciale (clic / bouton) */
+  special: number
+  dj: boolean
+  pointer: { x: number; y: number }
+  /** 0..1, pour le personnage qui marche */
+  walk: number
+  walkPhase: number
+  /** 0..1 lissé : personnage sélectionné (caméra sur lui) */
+  focus: number
+}
+
+const S = Math.sin
+const PI = Math.PI
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2)
+/** Lève les bras latéralement (a en radians, positif = vers le haut). */
+function raise(rig: Rig, l: number, r: number) {
+  rig.armL.current!.rotation.z = -l
+  rig.armR.current!.rotation.z = r
+}
+
+function reset(rig: Rig) {
+  for (const k of ['root', 'body', 'head', 'armL', 'armR', 'legL', 'legR'] as const) {
+    const o = rig[k].current
+    if (!o) continue
+    o.rotation.set(0, 0, 0)
+    if (k === 'root') o.position.set(0, 0, 0)
+    if (k === 'body' || k === 'root') o.scale.set(1, 1, 1)
+  }
+}
+
+function pupils(rig: Rig, c: AnimCtx) {
+  for (const p of rig.pupils) {
+    if (!p.userData.base) p.userData.base = p.position.clone()
+    const b = p.userData.base
+    p.position.x = b.x + c.pointer.x * 0.028
+    p.position.y = b.y + c.pointer.y * 0.022
+  }
+}
+
+/** Respiration de base + clignement de squash. */
+function breathe(rig: Rig, c: AnimCtx, k = 1) {
+  const b = rig.body.current!
+  const s = 1 + S(c.t * 2.2) * 0.025 * k
+  b.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s))
+}
+
+const behaviours: Record<CrewMember['behaviour'], (rig: Rig, c: AnimCtx) => void> = {
+  /** SOBERLAND : balaye l'horizon à la longue-vue, de temps en temps baisse la vue et salue. */
+  lookout(rig, c) {
+    breathe(rig, c)
+    const cyc = c.t % 11
+    const lowered = clamp01((cyc - 6.5) * 3) * clamp01((9.5 - cyc) * 3)
+    rig.body.current!.rotation.y = S(c.t * 0.45) * 0.7 * (1 - lowered) * (1 - c.focus * 0.8)
+    rig.head.current!.rotation.x = -0.08 + lowered * 0.15
+    rig.root.current!.rotation.z = S(c.t * 1.1) * 0.04
+    rig.prop.current!.rotation.x = lowered * 1.5
+    const armR = rig.armR.current!
+    armR.rotation.x = -2.05 * (1 - lowered) - 0.1
+    armR.rotation.z = 0.55 * (1 - lowered) + 0.15
+    const wave = Math.max(lowered, c.hover)
+    rig.armL.current!.rotation.z = -wave * (2.6 + S(c.t * 11) * 0.35)
+  },
+
+  /** JUSTE LE LOVE : chorégraphie en 4 figures, calée sur le beat. */
+  dance(rig, c) {
+    const bt = c.bt
+    const move = Math.floor(bt / 8) % 4
+    const bounce = Math.abs(S(bt * PI))
+    const root = rig.root.current!
+    const body = rig.body.current!
+    root.position.y = bounce * 0.13
+    const sq = 1 - c.pulse * 0.1
+    body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq))
+    rig.head.current!.rotation.x = S(bt * 2 * PI) * 0.12
+    rig.head.current!.rotation.z = S(bt * PI) * 0.12
+    rig.legL.current!.rotation.x = S(bt * PI) * 0.45
+    rig.legR.current!.rotation.x = -S(bt * PI) * 0.45
+    if (move === 0) {
+      raise(rig, 2.3 + S(bt * PI) * 0.5, 2.3 - S(bt * PI) * 0.5)
+    } else if (move === 1) {
+      root.position.x = S((bt * PI) / 2) * 0.3
+      raise(rig, 0.6, 0.6)
+      rig.armL.current!.rotation.x = S(bt * PI) * 1.2
+      rig.armR.current!.rotation.x = -S(bt * PI) * 1.2
+    } else if (move === 2) {
+      root.rotation.y = easeInOut((bt % 8) / 8) * PI * 2
+      raise(rig, 1.5, 1.5)
+    } else {
+      // pose « disco » : un bras pointe le ciel, l'autre sur la hanche
+      const flip = Math.floor(bt / 2) % 2 ? 1 : -1
+      root.rotation.z = flip * 0.1
+      if (flip > 0) {
+        raise(rig, 0.5, 2.6)
+        rig.armL.current!.rotation.x = -0.6
+      } else {
+        raise(rig, 2.6, 0.5)
+        rig.armR.current!.rotation.x = -0.6
+      }
+    }
+    const prop = rig.prop.current!
+    prop.rotation.z = S(c.t * 9) * 0.35
+    prop.rotation.x = S(c.t * 7) * 0.25
+  },
+
+  /** MÄX : hoche la tête, une main sur le casque, l'autre scratche. */
+  dj(rig, c) {
+    breathe(rig, c, 0.5)
+    const e = c.dj ? 1 : 0.4
+    rig.head.current!.rotation.x = 0.18 + c.pulse * 0.3 * e
+    rig.body.current!.rotation.x = 0.08 + c.pulse * 0.08 * e
+    rig.body.current!.rotation.y = S((c.bt * PI) / 2) * 0.12
+    const handsUp = c.dj && Math.floor(c.bt / 4) % 8 === 7
+    if (handsUp) {
+      raise(rig, 2.7 + S(c.bt * PI * 2) * 0.2, 2.7 - S(c.bt * PI * 2) * 0.2)
+      rig.root.current!.position.y = Math.abs(S(c.bt * PI)) * 0.2
+    } else {
+      const armR = rig.armR.current!
+      armR.rotation.z = 2.25
+      armR.rotation.x = -0.35
+      const armL = rig.armL.current!
+      armL.rotation.x = -1.25 + S(c.t * (c.dj ? 14 : 4)) * 0.12
+      armL.rotation.z = -0.25 + S(c.t * (c.dj ? 7 : 2)) * 0.12
+    }
+    rig.legL.current!.rotation.x = c.dj ? Math.max(0, S(c.bt * PI)) * 0.3 : 0
+  },
+
+  /** ANFYBZ : dandine en marchant, regarde la mer quand il s'arrête. */
+  wander(rig, c) {
+    breathe(rig, c, 1 - c.walk)
+    const p = c.walkPhase
+    const w = c.walk
+    rig.legL.current!.rotation.x = S(p) * 0.6 * w
+    rig.legR.current!.rotation.x = -S(p) * 0.6 * w
+    rig.root.current!.rotation.z = S(p) * 0.14 * w
+    rig.root.current!.position.y = Math.abs(S(p)) * 0.06 * w
+    rig.armL.current!.rotation.x = -S(p) * 0.7 * w
+    rig.armR.current!.rotation.x = S(p) * 0.7 * w
+    raise(rig, 0.25, 0.25)
+    rig.head.current!.rotation.y = (1 - w) * S(c.t * 0.7) * 0.6
+    rig.prop.current!.rotation.z = S(c.t * 3) * 0.05
+  },
+
+  /** GALUDGI : jongle en cascade avec trois cadeaux. */
+  juggle(rig, c) {
+    breathe(rig, c)
+    const prop = rig.prop.current!
+    const speed = 1.15
+    let top = 0
+    prop.children.forEach((g, i) => {
+      const p = (c.t * speed + i / 3) % 1
+      let x, y
+      if (p < 0.68) {
+        const s = p / 0.68
+        x = -0.42 + 0.84 * s
+        y = 0.82 + 4 * 0.85 * s * (1 - s)
+      } else {
+        const s = (p - 0.68) / 0.32
+        x = 0.42 - 0.84 * s
+        y = 0.82 + S(s * PI) * 0.12
+      }
+      g.position.set(x, y, 0.55)
+      g.rotation.set(c.t * 4 + i, c.t * 3, 0)
+      top = Math.max(top, y)
+    })
+    const toss = (c.t * speed * 3) % 1
+    rig.armL.current!.rotation.x = -1.1 + (toss < 0.3 ? S((toss / 0.3) * PI) * -0.5 : 0)
+    rig.armR.current!.rotation.x = -1.1 + (toss > 0.5 && toss < 0.8 ? S(((toss - 0.5) / 0.3) * PI) * -0.3 : 0)
+    raise(rig, 0.35, 0.35)
+    rig.head.current!.rotation.x = -0.25 - (top - 1.2) * 0.3
+    rig.root.current!.position.y = Math.abs(S(c.t * speed * 3 * PI)) * 0.03
+  },
+}
+
+/** Applique le comportement + réactions (survol, clic). */
+export function animateCharacter(rig: Rig, behaviour: CrewMember['behaviour'], c: AnimCtx) {
+  if (!rig.root.current || !rig.body.current || !rig.armL.current) return
+  reset(rig)
+  behaviours[behaviour](rig, c)
+  pupils(rig, c)
+
+  const root = rig.root.current
+  // survol : petit saut + tête qui se tourne vers nous
+  if (c.hover > 0.01) {
+    root.position.y += Math.abs(S(c.t * 9)) * 0.1 * c.hover
+    rig.head.current!.rotation.y *= 1 - c.hover
+    rig.head.current!.rotation.z += S(c.t * 5) * 0.12 * c.hover
+  }
+  // animation spéciale : saut vrillé façon cartoon
+  const D = 1.5
+  if (c.special < D) {
+    const s = c.special / D
+    const jump = S(s * PI)
+    root.position.y += jump * 0.75
+    root.rotation.y += easeInOut(s) * PI * 2
+    const squash = s < 0.12 ? 1 - S((s / 0.12) * PI) * 0.25 : s > 0.88 ? 1 - S(((s - 0.88) / 0.12) * PI) * 0.25 : 1 + jump * 0.08
+    root.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash))
+    raise(rig, 2.6 * jump + 0.2, 2.6 * jump + 0.2)
+  }
+}
