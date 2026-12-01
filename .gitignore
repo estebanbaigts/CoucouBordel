@@ -1,0 +1,16 @@
+# dépendances
+node_modules/
+
+# builds
+dist/
+dist-single/
+*.zip
+
+# éditeurs / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+.env
+.env.*
