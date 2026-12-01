@@ -16,6 +16,8 @@ function noise(ctx: BaseAudioContext) {
 
 function env(ctx: BaseAudioContext, out: AudioNode, t: number, peak: number, attack: number, decay: number) {
   const g = ctx.createGain()
+  // un GainNode vaut 1 jusqu'à son premier événement : on le coupe dès maintenant
+  g.gain.value = 0
   g.gain.setValueAtTime(0.0001, t)
   g.gain.linearRampToValueAtTime(peak, t + attack)
   g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay)
@@ -70,7 +72,7 @@ export function kick(ctx: BaseAudioContext, out: AudioNode, t: number, tone: Kic
     const lp = ctx.createBiquadFilter()
     lp.type = 'lowpass'
     lp.frequency.value = 160
-    const tail = env(ctx, out, t + 0.05, 0.35 * vel, 0.02, 0.45)
+    const tail = env(ctx, out, t + 0.05, 0.07 * vel, 0.02, 0.45)
     o.connect(ws).connect(lp).connect(tail)
   }
   o.connect(g)
@@ -124,15 +126,27 @@ export function perc(ctx: BaseAudioContext, out: AudioNode, t: number, kind: Per
 
 export type BassType = 'sub' | 'pluck' | 'acid' | 'octave' | 'reese' | 'organ'
 
+/** Compensation de volume par type (mesurée), pour que tous les morceaux sonnent aussi fort. */
+const BASS_LEVEL: Record<BassType, number> = { sub: 1, pluck: 1.45, acid: 1.9, octave: 0.72, reese: 1.05, organ: 1.85 }
+
+/** Gain intermédiaire appliquant un niveau de compensation. */
+function level(ctx: BaseAudioContext, out: AudioNode, k: number) {
+  const g = ctx.createGain()
+  g.gain.value = k
+  g.connect(out)
+  return g
+}
+
 export function bass(
   ctx: BaseAudioContext,
-  out: AudioNode,
+  dest: AudioNode,
   t: number,
   freq: number,
   dur: number,
   type: BassType,
   o: { cutoff?: number; accent?: boolean; slideFrom?: number } = {},
 ) {
+  const out = level(ctx, dest, BASS_LEVEL[type])
   const v = o.accent ? 1.25 : 1
   if (type === 'sub') {
     osc(ctx, 'sine', freq, t, dur, env(ctx, out, t, 0.55 * v, 0.005, dur + 0.05))
@@ -217,7 +231,10 @@ export function pad(ctx: BaseAudioContext, out: AudioNode, t: number, freqs: num
 
 export type LeadType = 'pluck' | 'square' | 'supersaw' | 'bell'
 
-export function lead(ctx: BaseAudioContext, out: AudioNode, t: number, freq: number, dur: number, type: LeadType, cutoff = 3000) {
+const LEAD_LEVEL: Record<LeadType, number> = { pluck: 1.9, square: 1.1, supersaw: 0.75, bell: 0.9 }
+
+export function lead(ctx: BaseAudioContext, dest: AudioNode, t: number, freq: number, dur: number, type: LeadType, cutoff = 3000) {
+  const out = level(ctx, dest, LEAD_LEVEL[type])
   const lp = ctx.createBiquadFilter()
   lp.type = 'lowpass'
   lp.Q.value = 2
