@@ -1,144 +1,122 @@
-import { TRACKS, DEFAULT_BPM, type Track } from '../config/audio'
-import { beat } from '../state/beat'
+import { TRACKS, DEFAULT_BPM, type Track as FileTrack } from '../config/audio'
+import { DJSet, type NowPlaying } from './dj/DJSet'
 
 /**
- * Gestion audio :
- * - si des extraits autorisés sont fournis (config/audio.ts), ils sont joués ;
- * - sinon, petit groove house synthétisé en Web Audio (kick / hat / basse),
- *   100 % généré — aucune musique commerciale.
+ * Point d'entrée audio du site.
+ * - Si des extraits autorisés sont fournis (config/audio.ts), ils sont enchaînés en fondu.
+ * - Sinon, un DJ set génératif est synthétisé en direct (voir ./dj) : morceaux tous
+ *   différents, montées, drops, effets et transitions de DJ. Aucun sample.
  * Rien ne joue sans action explicite de l'utilisateur (son coupé par défaut).
  */
+const MASTER_LEVEL = 0.55
+
+/** Courbe tanh normalisée : transparente à bas niveau, arrondit les crêtes. */
+export function softClipCurve(n = 1024) {
+  const c = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1
+    c[i] = Math.tanh(x * 1.5) / Math.tanh(1.5)
+  }
+  return c
+}
+
 class AudioManager {
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
-  private el: HTMLAudioElement | null = null
-  private track: Track | null = null
-  private timer: number | null = null
-  private nextStep = 0
-  private step = 0
-  private startAt = 0
-  private bpm = DEFAULT_BPM
+  /** entrée du master (compresseur) */
+  private bus: AudioNode | null = null
+  private set: DJSet | null = null
+  private files: FilePlaylist | null = null
+  private listener: (n: NowPlaying | null) => void = () => {}
   playing = false
+
+  /** Abonnement aux changements de morceau / section (pour l'interface). */
+  onNowPlaying(fn: (n: NowPlaying | null) => void) {
+    this.listener = fn
+  }
 
   private ensure() {
     if (!this.ctx) {
-      this.ctx = new AudioContext()
-      this.master = this.ctx.createGain()
-      this.master.gain.value = 0.5
-      this.master.connect(this.ctx.destination)
+      const ctx = new AudioContext()
+      // master : compresseur de bus puis limiteur, pour un son plein sans saturer
+      const glue = ctx.createDynamicsCompressor()
+      glue.threshold.value = -16
+      glue.ratio.value = 3
+      glue.attack.value = 0.01
+      glue.release.value = 0.2
+      const limiter = ctx.createDynamicsCompressor()
+      limiter.threshold.value = -8
+      limiter.ratio.value = 20
+      limiter.attack.value = 0.001
+      limiter.release.value = 0.12
+      this.master = ctx.createGain()
+      this.master.gain.value = MASTER_LEVEL
+      // écrêtage doux de sécurité : le signal ne dépasse jamais 0 dBFS
+      const safety = ctx.createWaveShaper()
+      safety.curve = softClipCurve()
+      glue.connect(limiter).connect(this.master).connect(safety).connect(ctx.destination)
+      this.ctx = ctx
+      this.bus = glue
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume()
+    if (this.ctx.state === 'suspended') void this.ctx.resume()
     return this.ctx
   }
 
   play() {
     if (this.playing) return
+    const ctx = this.ensure()
     this.playing = true
+    this.master!.gain.cancelScheduledValues(ctx.currentTime)
+    this.master!.gain.setValueAtTime(MASTER_LEVEL, ctx.currentTime)
     if (TRACKS.length) {
-      this.track = TRACKS[Math.floor(Math.random() * TRACKS.length)]
-      this.bpm = this.track.bpm ?? DEFAULT_BPM
-      this.el = new Audio(this.track.src)
-      this.el.loop = true
-      this.el.play().catch(() => (this.playing = false))
+      this.files = new FilePlaylist(ctx, this.bus!, TRACKS)
+      this.files.start()
       return
     }
-    const ctx = this.ensure()
-    this.bpm = DEFAULT_BPM
-    // aligne le synthé sur la phase actuelle de l'horloge visuelle
-    this.startAt = ctx.currentTime + 0.05 - (beat.t * 60) / this.bpm
-    this.step = Math.ceil(beat.t * 4)
-    this.nextStep = this.startAt + (this.step * 60) / this.bpm / 4
-    this.timer = window.setInterval(() => this.schedule(), 25)
+    this.set = new DJSet(ctx, this.bus!, (n) => this.listener(n))
+    this.set.start()
   }
 
   stop() {
+    if (!this.playing || !this.ctx) return
     this.playing = false
-    if (this.timer) clearInterval(this.timer)
-    this.timer = null
-    this.el?.pause()
-    this.el = null
+    const t = this.ctx.currentTime
+    this.master!.gain.setTargetAtTime(0, t, 0.08)
+    const set = this.set
+    const files = this.files
+    this.set = null
+    this.files = null
+    set?.stop()
+    files?.stop()
+    this.listener(null)
   }
 
-  /** Temps musical (en beats) de la source audio, ou null si rien ne joue. */
+  /** Morceau suivant. */
+  skip() {
+    this.set?.skip()
+    this.files?.skip()
+  }
+
+  get bpm() {
+    return this.set?.bpm ?? this.files?.bpm ?? DEFAULT_BPM
+  }
+
+  /** Temps musical (en temps) de la source qui joue, ou null si rien ne joue. */
   beatTime(): number | null {
     if (!this.playing) return null
-    if (this.el) return (this.el.currentTime * this.bpm) / 60
-    if (this.ctx) return ((this.ctx.currentTime - this.startAt) * this.bpm) / 60
-    return null
+    return this.set?.beatTime() ?? this.files?.beatTime() ?? null
   }
 
-  private schedule() {
-    const ctx = this.ctx!
-    const sixteenth = 60 / this.bpm / 4
-    while (this.nextStep < ctx.currentTime + 0.12) {
-      const s = this.step % 16
-      if (s % 4 === 0) this.kick(this.nextStep)
-      if (s % 4 === 2) this.hat(this.nextStep, 0.22)
-      if (s % 2 === 1) this.hat(this.nextStep, 0.05)
-      if (s === 4 || s === 12) this.clap(this.nextStep)
-      const bass = [0, 0, 7, 0, 0, 10, 0, 7, 0, 0, 3, 0, 5, 0, 7, 0][s]
-      if (s % 4 !== 0 && s % 2 === 0) this.bass(this.nextStep, 45 * Math.pow(2, bass / 12))
-      this.nextStep += sixteenth
-      this.step++
-    }
+  /** Énergie du moment (0..1) : break calme, drop à fond. */
+  energy(): number {
+    return this.set?.energy() ?? 0.8
   }
 
-  private kick(t: number) {
-    const ctx = this.ctx!
-    const o = ctx.createOscillator()
-    const g = ctx.createGain()
-    o.frequency.setValueAtTime(150, t)
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.12)
-    g.gain.setValueAtTime(0.9, t)
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.35)
-    o.connect(g).connect(this.master!)
-    o.start(t)
-    o.stop(t + 0.4)
-  }
-  private noise(t: number, dur: number, hp: number, gain: number) {
-    const ctx = this.ctx!
-    const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate)
-    const d = buf.getChannelData(0)
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-    const src = ctx.createBufferSource()
-    src.buffer = buf
-    const f = ctx.createBiquadFilter()
-    f.type = 'highpass'
-    f.frequency.value = hp
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(gain, t)
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur)
-    src.connect(f).connect(g).connect(this.master!)
-    src.start(t)
-  }
-  private hat(t: number, gain: number) {
-    this.noise(t, 0.05, 7000, gain)
-  }
-  private clap(t: number) {
-    this.noise(t, 0.18, 1500, 0.25)
-  }
-  private bass(t: number, freq: number) {
-    const ctx = this.ctx!
-    const o = ctx.createOscillator()
-    o.type = 'sawtooth'
-    o.frequency.value = freq
-    const f = ctx.createBiquadFilter()
-    f.type = 'lowpass'
-    f.frequency.setValueAtTime(900, t)
-    f.frequency.exponentialRampToValueAtTime(120, t + 0.18)
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(0.25, t)
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2)
-    o.connect(f).connect(g).connect(this.master!)
-    o.start(t)
-    o.stop(t + 0.22)
-  }
-
-  /** Corne de brume (clic sur la cheminée), seulement si le son est activé. */
+  /** Corne de brume (clic sur la cheminée). */
   horn() {
     const ctx = this.ensure()
     const t = ctx.currentTime
-    ;[110, 138.6].forEach((fr) => {
+    for (const fr of [110, 138.6]) {
       const o = ctx.createOscillator()
       o.type = 'sawtooth'
       o.frequency.value = fr
@@ -150,13 +128,13 @@ class AudioManager {
       g.gain.linearRampToValueAtTime(0.18, t + 0.08)
       g.gain.setValueAtTime(0.18, t + 0.9)
       g.gain.linearRampToValueAtTime(0, t + 1.2)
-      o.connect(f).connect(g).connect(this.master!)
+      o.connect(f).connect(g).connect(ctx.destination)
       o.start(t)
       o.stop(t + 1.25)
-    })
+    }
   }
 
-  /** Petit « pop » d'interface. */
+  /** Petit « pop » d'interaction. */
   blip(freq = 660) {
     const ctx = this.ensure()
     const t = ctx.currentTime
@@ -167,9 +145,80 @@ class AudioManager {
     const g = ctx.createGain()
     g.gain.setValueAtTime(0.12, t)
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.15)
-    o.connect(g).connect(this.master!)
+    o.connect(g).connect(ctx.destination)
     o.start(t)
     o.stop(t + 0.16)
+  }
+}
+
+/** Enchaînement des extraits fournis, avec fondu enchaîné de 8 secondes. */
+class FilePlaylist {
+  private i = 0
+  private el: HTMLAudioElement | null = null
+  private next: HTMLAudioElement | null = null
+  private timer: number | null = null
+  bpm = DEFAULT_BPM
+
+  constructor(
+    private ctx: AudioContext,
+    private out: AudioNode,
+    private tracks: FileTrack[],
+  ) {}
+
+  private open(track: FileTrack) {
+    const el = new Audio(track.src)
+    el.crossOrigin = 'anonymous'
+    this.ctx.createMediaElementSource(el).connect(this.out)
+    return el
+  }
+
+  start() {
+    this.el = this.open(this.tracks[0])
+    this.bpm = this.tracks[0].bpm ?? DEFAULT_BPM
+    void this.el.play()
+    this.timer = window.setInterval(() => this.check(), 250)
+  }
+
+  private check() {
+    const el = this.el
+    if (!el || this.next || !el.duration) return
+    if (el.duration - el.currentTime < 8) this.crossfade()
+  }
+
+  private crossfade() {
+    const cur = this.el!
+    this.i = (this.i + 1) % this.tracks.length
+    const nxt = this.open(this.tracks[this.i])
+    this.next = nxt
+    nxt.volume = 0
+    void nxt.play()
+    const t0 = performance.now()
+    const id = window.setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / 8000)
+      nxt.volume = k
+      cur.volume = 1 - k
+      if (k >= 1) {
+        clearInterval(id)
+        cur.pause()
+        this.el = nxt
+        this.next = null
+        this.bpm = this.tracks[this.i].bpm ?? DEFAULT_BPM
+      }
+    }, 50)
+  }
+
+  skip() {
+    if (!this.next) this.crossfade()
+  }
+
+  stop() {
+    if (this.timer) clearInterval(this.timer)
+    this.el?.pause()
+    this.next?.pause()
+  }
+
+  beatTime() {
+    return this.el ? (this.el.currentTime * this.bpm) / 60 : null
   }
 }
 
