@@ -1,0 +1,81 @@
+/**
+ * COUCOU BORDEL CREW — données configurables.
+ *
+ * ⚠️ Aucune biographie, aucun genre musical et aucun réseau social n'a été inventé.
+ * Remplissez `music`, `bio` et `links` avec les infos validées par chaque membre.
+ * Les personnages 3D sont des mascottes originales : ils ne représentent PAS
+ * l'apparence physique des DJs. Ajustez `look` une fois les références reçues.
+ */
+export type CrewId = 'soberland' | 'justelelove' | 'max' | 'anfybz' | 'galudgi'
+
+export type SocialLink = { label: string; url: string }
+
+export type CrewMember = {
+  id: CrewId
+  name: string
+  /** Rôle de la mascotte dans la scène (purement narratif, pas une bio). */
+  boatRole: string
+  /** Ce que fait le personnage sur le bateau — sert à choisir son animation. */
+  behaviour: 'lookout' | 'dance' | 'dj' | 'wander' | 'juggle'
+  /** Univers musical — À RENSEIGNER par le collectif. */
+  music: string[]
+  bio: string
+  links: SocialLink[]
+  /** Couleurs de la figurine. */
+  look: { main: string; accent: string; skin: string }
+}
+
+export const CREW: CrewMember[] = [
+  {
+    id: 'soberland',
+    name: 'SOBERLAND',
+    boatRole: 'La vigie — scrute l’horizon à la longue-vue',
+    behaviour: 'lookout',
+    music: [],
+    bio: '',
+    links: [],
+    look: { main: '#ffd23f', accent: '#e8332a', skin: '#ffb38a' },
+  },
+  {
+    id: 'justelelove',
+    name: 'JUSTE LE LOVE',
+    boatRole: 'Le cœur du dancefloor — ne s’arrête jamais de danser',
+    behaviour: 'dance',
+    music: [],
+    bio: '',
+    links: [],
+    look: { main: '#ff5fa8', accent: '#ffe7f1', skin: '#ff8fc0' },
+  },
+  {
+    id: 'max',
+    name: 'MÄX',
+    boatRole: 'Aux platines — les deux pompons du bonnet font le tréma',
+    behaviour: 'dj',
+    music: [],
+    bio: '',
+    links: [],
+    look: { main: '#ff7a1a', accent: '#2346ff', skin: '#ffe2b8' },
+  },
+  {
+    id: 'anfybz',
+    name: 'ANFYBZ',
+    boatRole: 'L’amphibien du pont — fait sa ronde avec sa bouée',
+    behaviour: 'wander',
+    music: [],
+    bio: '',
+    links: [],
+    look: { main: '#36c46b', accent: '#ffd23f', skin: '#7fe3a0' },
+  },
+  {
+    id: 'galudgi',
+    name: 'GALUDGI',
+    boatRole: 'Sur le toit — jongle avec les cadeaux',
+    behaviour: 'juggle',
+    music: [],
+    bio: '',
+    links: [],
+    look: { main: '#2a4bff', accent: '#e8332a', skin: '#4f7bff' },
+  },
+]
+
+export const crewById = (id: CrewId) => CREW.find((c) => c.id === id)!
