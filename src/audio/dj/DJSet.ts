@@ -134,11 +134,16 @@ export class DJSet {
 
   private tick() {
     const now = this.ctx.currentTime
-    // onglet en arrière-plan : on saute les pas déjà passés au lieu de tout jouer d'un coup
+    // en retard (onglet en arrière-plan, navigateur surchargé) : on avance sans jouer
+    // les pas déjà passés, mais on traite quand même les débuts de mesure, sinon les
+    // transitions et le « Suivant » ne se déclencheraient jamais
     if (this.nextTime < now - 0.2) {
-      const skip = Math.ceil((now - this.nextTime) / this.sixteenth)
-      this.step += skip
-      this.nextTime += skip * this.sixteenth
+      while (this.nextTime < now - 0.05) {
+        if (this.step % 16 === 0) this.onBar(this.step, this.nextTime)
+        for (const d of this.decks) d.advance(this.step)
+        this.step++
+        this.nextTime += this.sixteenth
+      }
     }
     this.scheduleUntil(now + LOOKAHEAD)
     this.emitInfo()

@@ -114,6 +114,11 @@ export class Deck {
     }
   }
 
+  /** Avance d'un pas sans rien jouer (rattrapage) : détecte seulement la fin du morceau. */
+  advance(step: number) {
+    if (this.track && step >= this.startStep && !sectionAt(this.arrangement, this.barAt(step))) this.track = null
+  }
+
   /** Joue tout ce qui tombe sur le pas global `step` à l'instant `t`. */
   schedule(step: number, t: number, sixteenth: number) {
     const tr = this.track
