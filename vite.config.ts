@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) =>
         build: { outDir: 'dist-single', assetsInlineLimit: 100_000_000, chunkSizeWarningLimit: 4000 },
       }
     : {
+        // chemin de base : '/' en local, '/<repo>/' sur GitHub Pages (voir .github/workflows/deploy.yml)
+        base: process.env.BASE_PATH ?? '/',
         plugins: [react()],
         build: {
           chunkSizeWarningLimit: 1600,
