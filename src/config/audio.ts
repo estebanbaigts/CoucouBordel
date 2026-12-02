@@ -1,14 +1,12 @@
 /**
- * Extraits musicaux — UNIQUEMENT des fichiers fournis et autorisés par le collectif.
- * Déposez les fichiers dans /public/audio puis référencez-les ici.
- * Ils sont alors enchaînés en fondu (8 s) et `bpm` sert à caler les lumières.
+ * Réglages audio.
  *
- * Tant que la liste est vide, la cabine DJ joue un DJ set génératif synthétisé
- * en Web Audio (src/audio/dj) : aucun sample, aucune musique commerciale.
+ * La musique de chaque scène est configurée artiste par artiste :
+ * - src/config/stages.ts : `soundcloud` de chaque invité ;
+ * - src/config/crew.ts : `soundcloud` (playlist) de chaque membre du crew.
+ * Un lien SoundCloud vide = set généré en Web Audio dans le style de l'artiste
+ * (src/audio/dj) : aucun sample, aucune musique commerciale.
  */
-export type Track = { title: string; artist: string; src: string; bpm?: number }
 
-export const TRACKS: Track[] = []
-
-/** Tempo utilisé pour les extraits sans `bpm` et pour l'horloge visuelle au repos. */
+/** Tempo de l'horloge visuelle quand le tempo réel est inconnu (SoundCloud, son coupé). */
 export const DEFAULT_BPM = 124

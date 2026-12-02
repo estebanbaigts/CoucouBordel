@@ -5,25 +5,15 @@ import { audio } from '../audio/AudioManager'
 
 /**
  * Gestion centralisée des interactions :
- * curseur au survol, raccourcis clavier, effets sonores (si son activé),
- * et liaison cabine DJ ↔ audio.
+ * curseur au survol, raccourcis clavier et effets sonores (si le son est activé).
+ * La musique des scènes est pilotée par StageDirector.
  */
 export function InteractionManager() {
   const hovered = useStore((s) => s.hovered)
-  const djActive = useStore((s) => s.djActive)
-  const soundOn = useStore((s) => s.soundOn)
-
-  useEffect(() => audio.onNowPlaying(useStore.getState().setNowPlaying), [])
 
   useEffect(() => {
     document.body.style.cursor = hovered ? 'pointer' : ''
   }, [hovered])
-
-  // audio : ne joue que si l'utilisateur a activé le son ET lancé la cabine
-  useEffect(() => {
-    if (soundOn && djActive) audio.play()
-    else audio.stop()
-  }, [soundOn, djActive])
 
   // effets sonores liés aux objets
   useEffect(

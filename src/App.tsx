@@ -8,6 +8,7 @@ import { EventSection } from './ui/EventSection'
 import { Final } from './ui/Final'
 import { Fallback } from './ui/Fallback'
 import { InteractionManager } from './three/InteractionManager'
+import { StageDirector } from './audio/StageDirector'
 
 // la scène 3D est chargée à part (three + r3f) : l'écran d'intro s'affiche tout de suite
 const BoatScene = lazy(() => import('./three/BoatScene').then((m) => ({ default: m.BoatScene })))
@@ -24,6 +25,7 @@ export function App() {
       </Suspense>
       <div className="grain" aria-hidden />
       <InteractionManager />
+      <StageDirector />
       {phase === 'explore' && <HUD />}
       {phase === 'explore' && panel === 'crew' && <CrewPanel />}
       {phase === 'explore' && panel === 'events' && <EventSection />}

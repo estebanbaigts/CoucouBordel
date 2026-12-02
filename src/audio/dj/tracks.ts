@@ -14,6 +14,8 @@ export type Layer = 'kick' | 'hat' | 'ohat' | 'clap' | 'perc' | 'shaker' | 'bass
 
 export type Track = {
   title: string
+  /** artiste à qui le morceau est attribué sur la scène (programmation) */
+  artist?: string
   style: Style
   /** note MIDI de la tonique (octave de la basse) */
   root: number

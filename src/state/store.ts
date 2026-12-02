@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { CrewId } from '../config/crew'
-import type { NowPlaying } from '../audio/dj/DJSet'
+import type { StageNowPlaying } from '../audio/AudioManager'
 import { ROOFTOP_GUEST, type StageId } from '../config/stages'
 
 export type Phase = 'loading' | 'intro' | 'explore' | 'final'
@@ -33,8 +33,8 @@ type State = {
   quality: 'high' | 'low'
   sceneReady: boolean
   /** morceau en cours du DJ set (null si rien ne joue) */
-  nowPlaying: NowPlaying | null
-  setNowPlaying: (n: NowPlaying | null) => void
+  nowPlaying: StageNowPlaying | null
+  setNowPlaying: (n: StageNowPlaying | null) => void
   /** qui mixe au rooftop : id d'un membre du crew ou d'un invité du rooftop */
   rooftopDJ: string
   setRooftopDJ: (id: string) => void

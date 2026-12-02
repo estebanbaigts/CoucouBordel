@@ -1,13 +1,12 @@
-import { TRACKS, DEFAULT_BPM, type Track as FileTrack } from '../config/audio'
-import { DJSet, type NowPlaying } from './dj/DJSet'
+import { DEFAULT_BPM } from '../config/audio'
+import type { NowPlaying } from './dj/DJSet'
+import type { SectionName } from './dj/arrangement'
+import type { StageId } from '../config/stages'
+import { GeneratedPlayer, SoundCloudPlayer, type StagePlayer, type StageSource } from './StagePlayers'
 
-/**
- * Point d'entrée audio du site.
- * - Si des extraits autorisés sont fournis (config/audio.ts), ils sont enchaînés en fondu.
- * - Sinon, un DJ set génératif est synthétisé en direct (voir ./dj) : morceaux tous
- *   différents, montées, drops, effets et transitions de DJ. Aucun sample.
- * Rien ne joue sans action explicite de l'utilisateur (son coupé par défaut).
- */
+/** Morceau en cours, avec la scène qui le joue. */
+export type StageNowPlaying = NowPlaying & { stage: StageId }
+
 const MASTER_LEVEL = 0.55
 
 /** Courbe tanh normalisée : transparente à bas niveau, arrondit les crêtes. */
@@ -20,18 +19,27 @@ export function softClipCurve(n = 1024) {
   return c
 }
 
+/**
+ * Point d'entrée audio du site : on entend la scène où l'on se trouve.
+ * Chaque scène joue soit le lien SoundCloud de l'artiste en cours, soit un DJ set
+ * génératif dans son style (voir ./dj). Passer d'une salle à l'autre fait un fondu
+ * « à travers le mur ». Rien ne joue sans action explicite (son coupé par défaut).
+ */
 class AudioManager {
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
   /** entrée du master (compresseur) */
   private bus: AudioNode | null = null
-  private set: DJSet | null = null
-  private files: FilePlaylist | null = null
-  private listener: (n: NowPlaying | null) => void = () => {}
-  playing = false
+  /** scène écoutée et son lecteur */
+  private current: { key: string; stage: StageId; player: StagePlayer } | null = null
+  private listener: (n: StageNowPlaying | null) => void = () => {}
+
+  get playing() {
+    return this.current !== null
+  }
 
   /** Abonnement aux changements de morceau / section (pour l'interface). */
-  onNowPlaying(fn: (n: NowPlaying | null) => void) {
+  onNowPlaying(fn: (n: StageNowPlaying | null) => void) {
     this.listener = fn
   }
 
@@ -62,54 +70,48 @@ class AudioManager {
     return this.ctx
   }
 
-  play() {
-    if (this.playing) return
+  /**
+   * Fait jouer une scène. `key` identifie la source : tant qu'elle ne change pas, rien ne
+   * se passe ; sinon l'ancienne source s'étouffe (« à travers le mur ») et la nouvelle entre.
+   */
+  playStage(stage: StageId, source: StageSource, key: string, from: SectionName = 'groove') {
+    if (this.current?.key === key) return
     const ctx = this.ensure()
-    this.playing = true
-    this.master!.gain.cancelScheduledValues(ctx.currentTime)
-    this.master!.gain.setValueAtTime(MASTER_LEVEL, ctx.currentTime)
-    if (TRACKS.length) {
-      this.files = new FilePlaylist(ctx, this.bus!, TRACKS)
-      this.files.start()
-      return
+    this.current?.player.stop()
+    const info = (n: NowPlaying) => {
+      if (this.current?.player === player) this.listener({ ...n, stage })
     }
-    this.set = new DJSet(ctx, this.bus!, (n) => this.listener(n))
-    this.set.start()
+    const player: StagePlayer =
+      source.kind === 'soundcloud'
+        ? new SoundCloudPlayer(source.url, source.artist, info, () => this.listener(null))
+        : new GeneratedPlayer(ctx, this.bus!, source.programmer, info)
+    this.current = { key, stage, player }
+    player.start(from)
   }
 
   stop() {
-    if (!this.playing || !this.ctx) return
-    this.playing = false
-    const t = this.ctx.currentTime
-    this.master!.gain.setTargetAtTime(0, t, 0.08)
-    const set = this.set
-    const files = this.files
-    this.set = null
-    this.files = null
-    set?.stop()
-    files?.stop()
+    this.current?.player.stop()
+    this.current = null
     this.listener(null)
   }
 
-  /** Morceau suivant. */
+  /** Morceau suivant sur la scène écoutée. */
   skip() {
-    this.set?.skip()
-    this.files?.skip()
+    this.current?.player.skip()
   }
 
   get bpm() {
-    return this.set?.bpm ?? this.files?.bpm ?? DEFAULT_BPM
+    return this.current?.player.bpm ?? DEFAULT_BPM
   }
 
-  /** Temps musical (en temps) de la source qui joue, ou null si rien ne joue. */
+  /** Temps musical (en temps) de la source qui joue, ou null si inconnu. */
   beatTime(): number | null {
-    if (!this.playing) return null
-    return this.set?.beatTime() ?? this.files?.beatTime() ?? null
+    return this.current?.player.beatTime() ?? null
   }
 
   /** Énergie du moment (0..1) : break calme, drop à fond. */
   energy(): number {
-    return this.set?.energy() ?? 0.8
+    return this.current?.player.energy() ?? 0.8
   }
 
   /** Corne de brume (clic sur la cheminée). */
@@ -176,77 +178,6 @@ class AudioManager {
     o.connect(g).connect(ctx.destination)
     o.start(t)
     o.stop(t + 0.16)
-  }
-}
-
-/** Enchaînement des extraits fournis, avec fondu enchaîné de 8 secondes. */
-class FilePlaylist {
-  private i = 0
-  private el: HTMLAudioElement | null = null
-  private next: HTMLAudioElement | null = null
-  private timer: number | null = null
-  bpm = DEFAULT_BPM
-
-  constructor(
-    private ctx: AudioContext,
-    private out: AudioNode,
-    private tracks: FileTrack[],
-  ) {}
-
-  private open(track: FileTrack) {
-    const el = new Audio(track.src)
-    el.crossOrigin = 'anonymous'
-    this.ctx.createMediaElementSource(el).connect(this.out)
-    return el
-  }
-
-  start() {
-    this.el = this.open(this.tracks[0])
-    this.bpm = this.tracks[0].bpm ?? DEFAULT_BPM
-    void this.el.play()
-    this.timer = window.setInterval(() => this.check(), 250)
-  }
-
-  private check() {
-    const el = this.el
-    if (!el || this.next || !el.duration) return
-    if (el.duration - el.currentTime < 8) this.crossfade()
-  }
-
-  private crossfade() {
-    const cur = this.el!
-    this.i = (this.i + 1) % this.tracks.length
-    const nxt = this.open(this.tracks[this.i])
-    this.next = nxt
-    nxt.volume = 0
-    void nxt.play()
-    const t0 = performance.now()
-    const id = window.setInterval(() => {
-      const k = Math.min(1, (performance.now() - t0) / 8000)
-      nxt.volume = k
-      cur.volume = 1 - k
-      if (k >= 1) {
-        clearInterval(id)
-        cur.pause()
-        this.el = nxt
-        this.next = null
-        this.bpm = this.tracks[this.i].bpm ?? DEFAULT_BPM
-      }
-    }, 50)
-  }
-
-  skip() {
-    if (!this.next) this.crossfade()
-  }
-
-  stop() {
-    if (this.timer) clearInterval(this.timer)
-    this.el?.pause()
-    this.next?.pause()
-  }
-
-  beatTime() {
-    return this.el ? (this.el.currentTime * this.bpm) / 60 : null
   }
 }
 

@@ -8,7 +8,18 @@ export type Transition = 'blend' | 'filter' | 'echo' | 'slam'
 /** Journal du set : morceaux lancés et transitions (utile pour le debug et les tests). */
 export type SetEvent = { time: number; kind: 'track' | 'transition'; title: string; style: Style; transition?: Transition }
 
-export type NowPlaying = { title: string; style: Style; section: SectionName; transition: Transition | null }
+export type NowPlaying = {
+  title: string
+  artist?: string
+  style: Style
+  section: SectionName
+  transition: Transition | null
+  /** 'soundcloud' quand c'est le vrai son de l'artiste qui joue */
+  source?: 'generated' | 'soundcloud'
+}
+
+/** Programmation d'une scène : style et artiste du prochain morceau. */
+export type Programmer = () => { style: Style; artist: string }
 
 const LOOKAHEAD = 0.15
 
@@ -37,6 +48,8 @@ export class DJSet {
     private ctx: AudioContext,
     out: AudioNode,
     private onInfo: (n: NowPlaying) => void,
+    /** si fourni, impose le style (et l'artiste) de chaque morceau */
+    private programmer?: Programmer,
   ) {
     this.rng = makeRng(Date.now())
     this.bpm = 120 + Math.floor(this.rng() * 7) // 120 → 126 bpm, différent à chaque set
@@ -74,14 +87,18 @@ export class DJSet {
     return 60 / this.bpm / 4
   }
 
-  /** Lance le set. `realtime: false` = pas d'horloge (rendu hors-ligne via scheduleUntil). */
-  start(realtime = true) {
+  /**
+   * Lance le set. `realtime: false` = pas d'horloge (rendu hors-ligne via scheduleUntil).
+   * `from` : section où démarre le premier morceau (ex. 'groove' quand on entre dans une salle).
+   */
+  start(realtime = true, from: SectionName = 'intro') {
     this.startAt = this.ctx.currentTime + 0.1
     this.nextTime = this.startAt
     this.step = 0
     const d = this.decks[0]
     const track = this.nextTrack()
-    d.load(track, makeArrangement(this.rng), 0)
+    const arr = makeArrangement(this.rng)
+    d.load(track, arr, 0, barOf(arr, from))
     d.fader.gain.setValueAtTime(1, this.startAt)
     this.history.push({ time: this.startAt, kind: 'track', title: track.title, style: track.style })
     if (realtime) {
@@ -125,10 +142,14 @@ export class DJSet {
 
   /** Choisit un style différent des derniers joués, puis génère le morceau. */
   private nextTrack(): Track {
+    const prevRoot = this.decks?.[this.cur]?.track?.root
+    if (this.programmer) {
+      const { style, artist } = this.programmer()
+      return { ...makeTrack(style, this.rng, prevRoot), artist }
+    }
     const options = ALL_STYLES.filter((s) => !this.recentStyles.includes(s))
     const style = options[Math.floor(this.rng() * options.length)]
     this.recentStyles = [...this.recentStyles, style].slice(-3)
-    const prevRoot = this.decks?.[this.cur]?.track?.root
     return makeTrack(style, this.rng, prevRoot)
   }
 
@@ -165,6 +186,7 @@ export class DJSet {
     if (!info) return
     const n: NowPlaying = {
       title: info.track.title,
+      artist: info.track.artist,
       style: info.track.style,
       section: info.section,
       transition: this.transition?.type ?? null,
