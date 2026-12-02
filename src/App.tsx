@@ -5,6 +5,7 @@ import { Intro } from './ui/Intro'
 import { HUD } from './ui/HUD'
 import { CrewPanel } from './ui/CrewPanel'
 import { EventSection } from './ui/EventSection'
+import { StagesPanel } from './ui/StagesPanel'
 import { Final } from './ui/Final'
 import { Fallback } from './ui/Fallback'
 import { InteractionManager } from './three/InteractionManager'
@@ -29,6 +30,7 @@ export function App() {
       {phase === 'explore' && <HUD />}
       {phase === 'explore' && panel === 'crew' && <CrewPanel />}
       {phase === 'explore' && panel === 'events' && <EventSection />}
+      {phase === 'explore' && panel === 'stages' && <StagesPanel />}
       {phase === 'final' && <Final />}
       {(phase === 'loading' || phase === 'intro') && <Intro />}
     </>

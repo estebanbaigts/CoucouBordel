@@ -2,6 +2,8 @@ import { useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Performer } from './Performer'
+import { toon } from '../materials'
+import { Ink } from '../Ink'
 import { DrumKit, Keyboard, Congas, DJTable, MicStand, Grill } from './Gear'
 import { MAIN_STAGE } from '../boat/MainRoom'
 import { HOLD_BOOTH } from '../boat/Hold'
@@ -13,7 +15,7 @@ import type { Spot } from '../characters/hop'
 const X0 = MAIN_STAGE.x0
 const Y = MAIN_STAGE.top
 /** Les musiciens de la Main Room sont un peu plus petits : la salle a un plafond. */
-const MAIN_SCALE = 0.85
+const MAIN_SCALE = 0.8
 
 /** Emplacement sur la Main Stage pour chaque rôle (face au public, vers +x). */
 const MAIN_SLOT: Record<Role, [number, number]> = {
@@ -28,6 +30,8 @@ const MAIN_SLOT: Record<Role, [number, number]> = {
   host: [X0 + 2.0, 0],
 }
 const FACE = Math.PI / 2
+/** hauteur de l'estrade des DJ sur la Main Stage */
+const DJ_RISER = 0.2
 
 /** Matériel de l'artiste (affiché avec lui pendant son passage). */
 function ActGear({ act }: { act: Act }) {
@@ -38,7 +42,16 @@ function ActGear({ act }: { act: Act }) {
       {roles.has('drums') && <DrumKit position={[X0 + 0.7, Y, 0]} />}
       {roles.has('keys') && <Keyboard position={[X0 + 1.35, Y, -1.1]} />}
       {roles.has('perc') && <Congas position={[X0 + 1.62, Y, 1.05]} />}
-      {roles.has('dj') && <DJTable wide={djs > 1} position={[X0 + 1.7, Y, 0]} />}
+      {roles.has('dj') && (
+        <>
+          {/* estrade : les DJ dépassent de la table, même les plus petits */}
+          <mesh position={[X0 + 1.05, Y + DJ_RISER / 2, 0]} material={toon('#2b2f6b')}>
+            <boxGeometry args={[0.9, DJ_RISER, djs > 1 ? 2.1 : 1.2]} />
+            <Ink w={0.015} />
+          </mesh>
+          <DJTable wide={djs > 1} position={[X0 + 1.7, Y, 0]} />
+        </>
+      )}
       {(roles.has('sax') || roles.has('guitar')) && <MicStand position={[X0 + 2.5, Y, 0.05]} />}
     </group>
   )
@@ -64,8 +77,8 @@ function MainAct({ act, active }: { act: Act; active: boolean }) {
       {act.members.map((m, i) => {
         let [x, z] = MAIN_SLOT[m.role]
         // B2B : deux DJ côte à côte derrière la même table
-        if (m.role === 'dj') z = djs.length > 1 ? (djs.indexOf(m) === 0 ? 0.5 : -0.5) : 0
-        const seated = m.role === 'drums' ? -0.28 : 0
+        if (m.role === 'dj') z = djs.length > 1 ? (djs.indexOf(m) === 0 ? 0.6 : -0.6) : 0
+        const seated = m.role === 'drums' ? -0.28 : m.role === 'dj' ? DJ_RISER : 0
         return <Performer key={m.name} member={m} spot={{ pos: [x, Y + seated, z], rotY: FACE }} scale={MAIN_SCALE} phase={i} />
       })}
     </group>

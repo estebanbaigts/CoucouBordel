@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { useStore, type CamMode, type TimeOfDay } from '../state/store'
+import { useStore, roomOf, type CamMode, type TimeOfDay } from '../state/store'
+import type { StageId } from '../config/stages'
+import { currentArtist } from './StagesPanel'
 import { SITE } from '../config/site'
 import { Logo } from './Logo'
 import { audio } from '../audio/AudioManager'
@@ -23,6 +25,7 @@ const SECTION_LABEL: Record<SectionName, string> = {
   drop: 'DROP',
   outro: 'outro',
 }
+const STAGE_LABEL: Record<StageId, string> = { rooftop: 'Rooftop', main: 'Main Room', contre: 'Contre-soirée', flamant: 'Le Flamant' }
 const TRANSITION_LABEL = { blend: 'fondu', filter: 'filtre', echo: 'écho', slam: 'cut' } as const
 
 const TODS: { id: TimeOfDay; label: string }[] = [
@@ -35,6 +38,9 @@ const TODS: { id: TimeOfDay; label: string }[] = [
 export function HUD() {
   const root = useRef<HTMLDivElement>(null!)
   const { panel, camMode, tod, djActive, soundOn, hovered, nowPlaying } = useStore()
+  const room = roomOf(camMode)
+  // rafraîchit le nom de l'artiste du bandeau quand il change
+  useStore((s) => s.rooftopDJ + s.stageAct.main)
   const st = useStore.getState
   const [hint, setHint] = useState(true)
 
@@ -51,17 +57,18 @@ export function HUD() {
     }
   }, [])
 
-  const go = (p: 'explore' | 'crew' | 'events') => {
+  const go = (p: 'explore' | 'crew' | 'events' | 'stages') => {
     if (p === 'explore') {
       st().setPanel(null)
       st().select(null)
     } else {
-      if (p === 'events' && st().selected) st().select(null)
+      if (p !== 'crew' && st().selected) st().select(null)
       st().setPanel(panel === p ? null : p)
     }
   }
   const objectHint: Record<string, string> = {
     booth: 'Lancer / couper la cabine DJ',
+    santa: 'Le Père Noël : clique pour un looping',
     disco: 'Boule à facettes : jour ↔ nuit',
     funnel: 'Corne de brume',
     tree: 'Secouer le sapin',
@@ -69,7 +76,7 @@ export function HUD() {
     'gifts-roof': 'Ouvrir les cadeaux',
     'gifts-stern': 'Ouvrir les cadeaux',
   }
-  const hoverLabel = hovered && !hovered.startsWith('crew:') ? (objectHint[hovered] ?? '✦') : null
+  const hoverLabel = hovered && !/^(crew|guest):/.test(hovered) ? (objectHint[hovered] ?? '✦') : null
 
   return (
     <div className="hud" ref={root}>
@@ -80,6 +87,9 @@ export function HUD() {
         <nav className="hud-nav" aria-label="Navigation">
           <button className={!panel ? 'on' : ''} onClick={() => go('explore')}>
             Explore
+          </button>
+          <button className={panel === 'stages' ? 'on' : ''} onClick={() => go('stages')}>
+            Stages
           </button>
           <button className={panel === 'crew' ? 'on' : ''} onClick={() => go('crew')}>
             The Crew
@@ -102,6 +112,14 @@ export function HUD() {
       {hint && <div className="hud-hint">Glisse pour tourner · molette / pincer pour zoomer · clique sur les persos et les objets</div>}
       {hoverLabel && <div className="hud-object">{hoverLabel}</div>}
 
+      {room && (
+        <div className="room-banner" aria-live="polite">
+          <span className="room-name">{STAGE_LABEL[room]}</span>
+          <span className="room-artist">{currentArtist(room)}</span>
+          <button onClick={() => st().setCamMode('overview')}>Sortir ↩</button>
+        </div>
+      )}
+
       {nowPlaying && (
         <div className={`now-playing ${nowPlaying.section === 'drop' ? 'is-drop' : ''}`} aria-live="polite">
           <span className="np-eq" aria-hidden>
@@ -109,10 +127,17 @@ export function HUD() {
             <i />
             <i />
           </span>
-          <span className="np-title">{nowPlaying.title}</span>
+          <span className="np-text">
+            <span className="np-where">
+              {STAGE_LABEL[nowPlaying.stage]}
+              {nowPlaying.artist && ` · ${nowPlaying.artist}`}
+            </span>
+            <span className="np-title">{nowPlaying.title}</span>
+          </span>
           <span className="np-meta">
-            {nowPlaying.style} ·{' '}
-            {nowPlaying.transition ? `transition ${TRANSITION_LABEL[nowPlaying.transition]}` : SECTION_LABEL[nowPlaying.section]}
+            {nowPlaying.source === 'soundcloud'
+              ? 'SoundCloud'
+              : `${nowPlaying.style} · ${nowPlaying.transition ? `transition ${TRANSITION_LABEL[nowPlaying.transition]}` : SECTION_LABEL[nowPlaying.section]}`}
           </span>
           <button className="np-skip" onClick={() => audio.skip()} disabled={!!nowPlaying.transition} title="Morceau suivant (N)">
             Suivant ⏭

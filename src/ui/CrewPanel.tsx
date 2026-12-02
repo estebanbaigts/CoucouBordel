@@ -6,6 +6,7 @@ import { useStore } from '../state/store'
 /** THE CREW : sélecteur des 5 personnages + fiche du DJ sélectionné. */
 export function CrewPanel() {
   const selected = useStore((s) => s.selected)
+  const rooftopDJ = useStore((s) => s.rooftopDJ)
   const list = useRef<HTMLDivElement>(null!)
   const card = useRef<HTMLDivElement>(null!)
   const st = useStore.getState
@@ -95,6 +96,25 @@ export function CrewPanel() {
             ) : (
               <p className="todo">Réseaux à configurer (src/config/crew.ts)</p>
             )}
+          </div>
+          <div className="card-row">
+            <h3>Au rooftop</h3>
+            <p className="rooftop-line">
+              Set dans un style <strong>{m.rooftopStyle}</strong>
+              {m.soundcloud ? (
+                <>
+                  {' · '}
+                  <a href={m.soundcloud} target="_blank" rel="noreferrer">
+                    Playlist SoundCloud ↗
+                  </a>
+                </>
+              ) : (
+                ' · playlist SoundCloud à configurer'
+              )}
+            </p>
+            <button className="btn-ghost" onClick={() => st().setRooftopDJ(m.id)} disabled={rooftopDJ === m.id}>
+              {rooftopDJ === m.id ? 'Aux platines en ce moment' : 'Faire mixer au rooftop ⇢'}
+            </button>
           </div>
           <div className="card-row card-actions">
             <button className="btn-pop" onClick={() => st().special()}>

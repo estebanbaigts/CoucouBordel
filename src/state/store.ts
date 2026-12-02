@@ -4,7 +4,7 @@ import type { StageNowPlaying } from '../audio/AudioManager'
 import { ROOFTOP_GUEST, type StageId } from '../config/stages'
 
 export type Phase = 'loading' | 'intro' | 'explore' | 'final'
-export type CamMode = 'intro' | 'overview' | 'close' | 'top' | 'free' | 'focus' | 'final' | Room
+export type CamMode = 'intro' | 'overview' | 'close' | 'top' | 'free' | 'focus' | 'final' | 'flamant' | Room
 
 /** Les trois scènes dans lesquelles on peut entrer. */
 export type Room = 'rooftop' | 'main' | 'contre'
@@ -12,7 +12,7 @@ export const ROOMS: Room[] = ['rooftop', 'main', 'contre']
 
 /** Salle visitée (null = vue extérieure). */
 export const roomOf = (m: CamMode): Room | null => ((ROOMS as string[]).includes(m) ? (m as Room) : null)
-export type Panel = null | 'crew' | 'events'
+export type Panel = null | 'crew' | 'events' | 'stages'
 export type TimeOfDay = 'day' | 'sunset' | 'night'
 
 type State = {
