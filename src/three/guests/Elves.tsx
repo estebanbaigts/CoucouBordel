@@ -7,6 +7,7 @@ import { makeRng } from '../../audio/dj/tracks'
 import { MAIN_STAGE } from '../boat/MainRoom'
 import { HOLD_BOOTH } from '../boat/Hold'
 import { CABIN, DECK_TOP, FRONT, GRILL, HOLD, UPPER } from '../boat/layout'
+import { useRoomVisibility } from '../boat/roomOpen'
 
 /** Un lutin : position (repère du bateau) et direction du regard. */
 type Elf = { x: number; y: number; z: number; rotY: number; phase: number; red: boolean; scale: number }
@@ -31,16 +32,19 @@ const FACE_STAGE = -Math.PI / 2 // regard vers -x (la scène est à l'arrière d
  * Les lutins de l'affiche : le public des salles et du pont.
  * Une seule InstancedMesh par pièce du corps → quelques draw calls pour toute la foule.
  */
-export function Elves() {
-  const elves = useMemo<Elf[]>(
-    () => [
-      ...crowd(16, MAIN_STAGE.x1 + 0.6, CABIN.x1 - 1.4, -1.3, 1.3, DECK_TOP, FACE_STAGE, 11),
-      ...crowd(14, HOLD_BOOTH.x + 1.1, HOLD.x1 - 0.8, -1.15, 1.15, HOLD.floor + 0.05, FACE_STAGE, 23),
-      ...crowd(5, FRONT.dance - 0.9, FRONT.dance + 1.3, -1.3, 1.3, DECK_TOP, Math.PI, 37).filter((e) => Math.abs(e.z) > 0.55),
-      ...crowd(3, GRILL.x - 0.2, GRILL.x + 0.6, GRILL.z - 0.9, GRILL.z - 0.5, UPPER.top, 0, 41),
-    ],
-    [],
-  )
+/** Les foules, par zone : celles des salles ne sont dessinées que salle ouverte. */
+const ZONES = {
+  main: () => crowd(16, MAIN_STAGE.x1 + 0.6, CABIN.x1 - 1.4, -1.3, 1.3, DECK_TOP, FACE_STAGE, 11),
+  contre: () => crowd(14, HOLD_BOOTH.x + 1.1, HOLD.x1 - 0.8, -1.15, 1.15, HOLD.floor + 0.05, FACE_STAGE, 23),
+  deck: () => [
+    ...crowd(5, FRONT.dance - 0.9, FRONT.dance + 1.3, -1.3, 1.3, DECK_TOP, Math.PI, 37).filter((e) => Math.abs(e.z) > 0.55),
+    ...crowd(3, GRILL.x - 0.2, GRILL.x + 0.6, GRILL.z - 0.9, GRILL.z - 0.5, UPPER.top, 0, 41),
+  ],
+}
+
+export function Elves({ zone }: { zone: keyof typeof ZONES }) {
+  const elves = useMemo<Elf[]>(() => ZONES[zone](), [zone])
+  const roomRef = useRoomVisibility(zone === 'deck' ? 'main' : zone)
   const n = elves.length
   // bras : pivot à l'épaule (la capsule pend sous l'origine)
   const armGeo = useMemo(() => new THREE.CapsuleGeometry(0.035, 0.16, 3, 6).translate(0, -0.11, 0), [])
@@ -77,6 +81,8 @@ export function Elves() {
   }, [elves])
 
   useFrame((state) => {
+    // salle fermée : rien à animer ni à dessiner
+    if (zone !== 'deck' && !roomRef.current?.visible) return
     const t = state.clock.elapsedTime
     const { m, base, local, q, e, v, s } = tmp
     const hands = beat.t - beat.dropAt < 8
@@ -111,7 +117,7 @@ export function Elves() {
   })
 
   return (
-    <group>
+    <group ref={zone === 'deck' ? undefined : roomRef}>
       <instancedMesh ref={refs.body} args={[undefined, undefined, n]} material={toon('#ffffff')}>
         <coneGeometry args={[0.17, 0.44, 12]} />
       </instancedMesh>

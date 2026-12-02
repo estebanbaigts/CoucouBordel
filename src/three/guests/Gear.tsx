@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { toon, PAL } from '../materials'
 import { Ink } from '../Ink'
+import { Static } from '../Static'
 import { Turntable, Mixer } from '../DJBooth'
 import { beat } from '../../state/beat'
 
@@ -16,41 +17,43 @@ export function DrumKit({ color = PAL.red, ...props }: { color?: string } & G) {
     cym.current.children.forEach((c, i) => (c.rotation.z = (i ? -1 : 1) * (0.15 + beat.pulse * beat.energy * 0.25)))
   })
   return (
-    <group {...props}>
-      <mesh position={[0.25, 0.32, 0]} rotation={[0, 0, Math.PI / 2]} material={toon(color)}>
-        <cylinderGeometry args={[0.32, 0.32, 0.32, 24]} />
-        <Ink w={0.02} />
-      </mesh>
-      <mesh position={[0.42, 0.32, 0]} rotation={[0, 0, Math.PI / 2]} material={toon(PAL.cream)}>
-        <circleGeometry args={[0.26, 24]} />
-      </mesh>
-      {[
-        [0.45, 0.62, -0.35, 0.16],
-        [0.4, 0.75, 0.15, 0.13],
-        [0.4, 0.75, -0.1, 0.13],
-      ].map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} material={toon(i ? color : PAL.snow)}>
-          <cylinderGeometry args={[r, r, 0.14, 18]} />
-          <Ink w={0.012} />
+    <Static>
+      <group {...props}>
+        <mesh position={[0.25, 0.32, 0]} rotation={[0, 0, Math.PI / 2]} material={toon(color)}>
+          <cylinderGeometry args={[0.32, 0.32, 0.32, 24]} />
+          <Ink w={0.02} />
         </mesh>
-      ))}
-      <group ref={cym}>
-        {[0.45, -0.45].map((z) => (
-          <mesh key={z} position={[0.5, 1.05, z]} material={toon(PAL.yellow)}>
-            <cylinderGeometry args={[0.22, 0.22, 0.015, 20]} />
+        <mesh position={[0.42, 0.32, 0]} rotation={[0, 0, Math.PI / 2]} material={toon(PAL.cream)}>
+          <circleGeometry args={[0.26, 24]} />
+        </mesh>
+        {[
+          [0.45, 0.62, -0.35, 0.16],
+          [0.4, 0.75, 0.15, 0.13],
+          [0.4, 0.75, -0.1, 0.13],
+        ].map(([x, y, z, r], i) => (
+          <mesh key={i} position={[x, y, z]} material={toon(i ? color : PAL.snow)}>
+            <cylinderGeometry args={[r, r, 0.14, 18]} />
+            <Ink w={0.012} />
           </mesh>
         ))}
-      </group>
-      {[0.45, -0.45].map((z) => (
-        <mesh key={z} position={[0.5, 0.52, z]} material={toon('#9aa0c8')}>
-          <cylinderGeometry args={[0.015, 0.015, 1.05, 6]} />
+        <group ref={cym}>
+          {[0.45, -0.45].map((z) => (
+            <mesh key={z} position={[0.5, 1.05, z]} material={toon(PAL.yellow)} userData={{ dynamic: true }}>
+              <cylinderGeometry args={[0.22, 0.22, 0.015, 20]} />
+            </mesh>
+          ))}
+        </group>
+        {[0.45, -0.45].map((z) => (
+          <mesh key={z} position={[0.5, 0.52, z]} material={toon('#9aa0c8')}>
+            <cylinderGeometry args={[0.015, 0.015, 1.05, 6]} />
+          </mesh>
+        ))}
+        {/* tabouret */}
+        <mesh position={[-0.25, 0.25, 0]} material={toon(PAL.ink)}>
+          <cylinderGeometry args={[0.18, 0.12, 0.5, 12]} />
         </mesh>
-      ))}
-      {/* tabouret */}
-      <mesh position={[-0.25, 0.25, 0]} material={toon(PAL.ink)}>
-        <cylinderGeometry args={[0.18, 0.12, 0.5, 12]} />
-      </mesh>
-    </group>
+      </group>
+    </Static>
   )
 }
 
@@ -140,57 +143,59 @@ export function Grill(props: G) {
     embers.current.color.setRGB(1, 0.35 + Math.sin(t * 7) * 0.1 + beat.pulse * 0.2, 0.1)
   })
   return (
-    <group {...props}>
-      {/* cuve */}
-      <mesh position={[0, 0.78, 0]} material={toon(PAL.ink, { side: THREE.DoubleSide })}>
-        <sphereGeometry args={[0.38, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-        <Ink w={0.02} />
-      </mesh>
-      {/* pieds */}
-      {[0, 1, 2].map((i) => {
-        const a = (i / 3) * Math.PI * 2
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(a) * 0.22, 0.35, Math.sin(a) * 0.22]}
-            rotation={[Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25]}
-            material={toon(PAL.ink)}
-          >
-            <cylinderGeometry args={[0.02, 0.02, 0.75, 6]} />
-          </mesh>
-        )
-      })}
-      {/* braises */}
-      <mesh position={[0, 0.74, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.34, 20]} />
-        <meshBasicMaterial ref={embers} toneMapped={false} />
-      </mesh>
-      {/* grille + saucisses + brochettes */}
-      <mesh position={[0, 0.79, 0]} rotation={[-Math.PI / 2, 0, 0]} material={toon('#9aa0c8')}>
-        <ringGeometry args={[0.3, 0.36, 24]} />
-      </mesh>
-      {[-0.15, 0, 0.15].map((z, i) => (
-        <mesh key={z} position={[0.02 * i, 0.83, z]} rotation={[0, 0, Math.PI / 2]} material={toon('#c2562b')}>
-          <capsuleGeometry args={[0.04, 0.3, 4, 8]} />
-          <Ink w={0.01} />
+    <Static>
+      <group {...props}>
+        {/* cuve */}
+        <mesh position={[0, 0.78, 0]} material={toon(PAL.ink, { side: THREE.DoubleSide })}>
+          <sphereGeometry args={[0.38, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
+          <Ink w={0.02} />
         </mesh>
-      ))}
-      {[-0.08, 0.1].map((x) => (
-        <group key={x} position={[x, 0.86, 0]} rotation={[0, 0.4, 0]}>
-          {[PAL.red, PAL.yellow, '#36c46b', PAL.orange].map((c, i) => (
-            <mesh key={i} position={[0, 0, -0.18 + i * 0.12]} material={toon(c)}>
-              <boxGeometry args={[0.08, 0.08, 0.08]} />
+        {/* pieds */}
+        {[0, 1, 2].map((i) => {
+          const a = (i / 3) * Math.PI * 2
+          return (
+            <mesh
+              key={i}
+              position={[Math.cos(a) * 0.22, 0.35, Math.sin(a) * 0.22]}
+              rotation={[Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25]}
+              material={toon(PAL.ink)}
+            >
+              <cylinderGeometry args={[0.02, 0.02, 0.75, 6]} />
+            </mesh>
+          )
+        })}
+        {/* braises */}
+        <mesh position={[0, 0.74, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.34, 20]} />
+          <meshBasicMaterial ref={embers} toneMapped={false} />
+        </mesh>
+        {/* grille + saucisses + brochettes */}
+        <mesh position={[0, 0.79, 0]} rotation={[-Math.PI / 2, 0, 0]} material={toon('#9aa0c8')}>
+          <ringGeometry args={[0.3, 0.36, 24]} />
+        </mesh>
+        {[-0.15, 0, 0.15].map((z, i) => (
+          <mesh key={z} position={[0.02 * i, 0.83, z]} rotation={[0, 0, Math.PI / 2]} material={toon('#c2562b')}>
+            <capsuleGeometry args={[0.04, 0.3, 4, 8]} />
+            <Ink w={0.01} />
+          </mesh>
+        ))}
+        {[-0.08, 0.1].map((x) => (
+          <group key={x} position={[x, 0.86, 0]} rotation={[0, 0.4, 0]}>
+            {[PAL.red, PAL.yellow, '#36c46b', PAL.orange].map((c, i) => (
+              <mesh key={i} position={[0, 0, -0.18 + i * 0.12]} material={toon(c)}>
+                <boxGeometry args={[0.08, 0.08, 0.08]} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        <group ref={smoke}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <mesh key={i} material={toon(i % 2 ? '#ffffff' : '#ffe7d0')} userData={{ dynamic: true }}>
+              <icosahedronGeometry args={[1, 1]} />
             </mesh>
           ))}
         </group>
-      ))}
-      <group ref={smoke}>
-        {Array.from({ length: 6 }, (_, i) => (
-          <mesh key={i} material={toon(i % 2 ? '#ffffff' : '#ffe7d0')}>
-            <icosahedronGeometry args={[1, 1]} />
-          </mesh>
-        ))}
       </group>
-    </group>
+    </Static>
   )
 }

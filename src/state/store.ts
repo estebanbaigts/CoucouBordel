@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { CrewId } from '../config/crew'
 import type { StageNowPlaying } from '../audio/AudioManager'
 import { ROOFTOP_GUEST, type StageId } from '../config/stages'
+import { initialQuality, type Quality } from './quality'
 
 export type Phase = 'loading' | 'intro' | 'explore' | 'final'
 export type CamMode = 'intro' | 'overview' | 'close' | 'top' | 'free' | 'focus' | 'final' | 'flamant' | Room
@@ -30,7 +31,7 @@ type State = {
   specialTick: number
   /** Horodatages des dernières interactions objets (clé = id objet). */
   pokes: Record<string, number>
-  quality: 'high' | 'low'
+  quality: Quality
   sceneReady: boolean
   /** morceau en cours du DJ set (null si rien ne joue) */
   nowPlaying: StageNowPlaying | null
@@ -54,7 +55,7 @@ type State = {
   revealCrew: () => void
   special: () => void
   poke: (id: string) => void
-  setQuality: (q: 'high' | 'low') => void
+  setQuality: (q: Quality) => void
 }
 
 const prefersReduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -72,7 +73,7 @@ export const useStore = create<State>((set, get) => ({
   crewRevealed: false,
   specialTick: 0,
   pokes: {},
-  quality: 'high',
+  quality: initialQuality(),
   sceneReady: false,
   nowPlaying: null,
   setNowPlaying: (nowPlaying) => set({ nowPlaying }),

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { toon, PAL } from '../materials'
 import { Ink } from '../Ink'
 import type { Rig } from './rig'
+import { markDynamic } from '../merge'
 
 /** Œil cartoon : globe blanc + pupille qui suit le curseur + reflet. */
 export function Eye({
@@ -26,6 +27,7 @@ export function Eye({
       </mesh>
       <group
         ref={(o) => {
+          markDynamic(o)
           if (o && !rig.pupils.includes(o)) rig.pupils.push(o)
         }}
         position={[0, 0, r * 0.78]}

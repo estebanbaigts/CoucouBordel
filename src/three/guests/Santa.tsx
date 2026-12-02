@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { toon, PAL } from '../materials'
 import { Ink } from '../Ink'
+import { Static } from '../Static'
 import { tubeAlong } from '../boat/geometry'
 import { Gift } from '../boat/Decorations'
 import { interactive } from '../interact'
@@ -52,7 +53,7 @@ function Reindeer({ lead = false, ...props }: { lead?: boolean } & JSX.Intrinsic
           [-0.3, 0.13],
           [-0.3, -0.13],
         ].map(([x, z], i) => (
-          <group key={i} position={[x, -0.15, z]}>
+          <group key={i} position={[x, -0.15, z]} userData={{ dynamic: true }}>
             <mesh position={[0, -0.2, 0]} material={toon('#7a4422')}>
               <capsuleGeometry args={[0.04, 0.32, 3, 6]} />
             </mesh>
@@ -131,78 +132,80 @@ export function Santa() {
     <>
       <group ref={g} scale={1.4}>
         <group ref={rig} {...interactive('santa')}>
-          {/* traîneau */}
-          <RoundedBox args={[1.5, 0.55, 0.95]} radius={0.12} position={[0, 0.5, 0]} material={toon(PAL.red)}>
-            <Ink w={0.035} />
-          </RoundedBox>
-          <mesh position={[0, 0.78, 0]} material={toon(PAL.yellow)}>
-            <boxGeometry args={[1.55, 0.06, 1.0]} />
-          </mesh>
-          {[0.4, -0.4].map((zz) => (
-            <mesh key={zz} geometry={runner} position={[0, 0.1, zz]} material={toon(PAL.yellow)} />
-          ))}
-          {/* sac de cadeaux */}
-          <mesh position={[-0.45, 1.05, 0]} scale={[1, 1.1, 1]} material={toon('#a0522d')}>
-            <sphereGeometry args={[0.38, 14, 10]} />
-            <Ink w={0.02} />
-          </mesh>
-          <Gift size={0.25} color={PAL.pink} ribbon={PAL.yellow} position={[-0.5, 1.35, 0.1]} rotation={[0.3, 0.4, 0]} />
-          <Gift size={0.2} color="#6fd0ff" ribbon={PAL.red} position={[-0.35, 1.38, -0.15]} rotation={[-0.2, 0.9, 0.2]} />
-          {/* Père Noël */}
-          <group position={[0.25, 0.95, 0]}>
-            <mesh material={toon(PAL.red)} scale={[1, 1.05, 1]}>
-              <sphereGeometry args={[0.36, 18, 14]} />
-              <Ink w={0.025} />
+          <Static>
+            {/* traîneau */}
+            <RoundedBox args={[1.5, 0.55, 0.95]} radius={0.12} position={[0, 0.5, 0]} material={toon(PAL.red)}>
+              <Ink w={0.035} />
+            </RoundedBox>
+            <mesh position={[0, 0.78, 0]} material={toon(PAL.yellow)}>
+              <boxGeometry args={[1.55, 0.06, 1.0]} />
             </mesh>
-            <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} material={toon(PAL.black)}>
-              <torusGeometry args={[0.34, 0.05, 6, 20]} />
+            {[0.4, -0.4].map((zz) => (
+              <mesh key={zz} geometry={runner} position={[0, 0.1, zz]} material={toon(PAL.yellow)} />
+            ))}
+            {/* sac de cadeaux */}
+            <mesh position={[-0.45, 1.05, 0]} scale={[1, 1.1, 1]} material={toon('#a0522d')}>
+              <sphereGeometry args={[0.38, 14, 10]} />
+              <Ink w={0.02} />
             </mesh>
-            <group position={[0.05, 0.45, 0]}>
-              <mesh material={toon('#ffc9a3')}>
-                <sphereGeometry args={[0.22, 16, 12]} />
-                <Ink w={0.02} />
+            <Gift size={0.25} color={PAL.pink} ribbon={PAL.yellow} position={[-0.5, 1.35, 0.1]} rotation={[0.3, 0.4, 0]} />
+            <Gift size={0.2} color="#6fd0ff" ribbon={PAL.red} position={[-0.35, 1.38, -0.15]} rotation={[-0.2, 0.9, 0.2]} />
+            {/* Père Noël */}
+            <group position={[0.25, 0.95, 0]}>
+              <mesh material={toon(PAL.red)} scale={[1, 1.05, 1]}>
+                <sphereGeometry args={[0.36, 18, 14]} />
+                <Ink w={0.025} />
               </mesh>
-              <mesh position={[0.12, -0.12, 0]} scale={[0.9, 1.1, 1.2]} material={toon(PAL.snow)}>
-                <sphereGeometry args={[0.2, 14, 10]} />
-                <Ink w={0.015} />
+              <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} material={toon(PAL.black)}>
+                <torusGeometry args={[0.34, 0.05, 6, 20]} />
               </mesh>
-              <mesh position={[0.21, 0.02, 0]} material={toon('#ff8a8a')}>
-                <sphereGeometry args={[0.05, 8, 6]} />
-              </mesh>
-              {[-1, 1].map((sd) => (
-                <mesh key={sd} position={[0.19, 0.08, sd * 0.08]} material={toon(PAL.black)}>
-                  <sphereGeometry args={[0.025, 6, 5]} />
+              <group position={[0.05, 0.45, 0]}>
+                <mesh material={toon('#ffc9a3')}>
+                  <sphereGeometry args={[0.22, 16, 12]} />
+                  <Ink w={0.02} />
                 </mesh>
-              ))}
-              <group position={[-0.02, 0.15, 0]} rotation={[0, 0, 0.35]}>
-                <mesh position={[0, 0.17, 0]} material={toon(PAL.red)}>
-                  <coneGeometry args={[0.2, 0.42, 14]} />
+                <mesh position={[0.12, -0.12, 0]} scale={[0.9, 1.1, 1.2]} material={toon(PAL.snow)}>
+                  <sphereGeometry args={[0.2, 14, 10]} />
                   <Ink w={0.015} />
                 </mesh>
-                <mesh rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.snow)}>
-                  <torusGeometry args={[0.2, 0.05, 8, 18]} />
+                <mesh position={[0.21, 0.02, 0]} material={toon('#ff8a8a')}>
+                  <sphereGeometry args={[0.05, 8, 6]} />
                 </mesh>
-                <mesh position={[0, 0.4, 0]} material={toon(PAL.snow)}>
-                  <sphereGeometry args={[0.06, 8, 6]} />
+                {[-1, 1].map((sd) => (
+                  <mesh key={sd} position={[0.19, 0.08, sd * 0.08]} material={toon(PAL.black)}>
+                    <sphereGeometry args={[0.025, 6, 5]} />
+                  </mesh>
+                ))}
+                <group position={[-0.02, 0.15, 0]} rotation={[0, 0, 0.35]}>
+                  <mesh position={[0, 0.17, 0]} material={toon(PAL.red)}>
+                    <coneGeometry args={[0.2, 0.42, 14]} />
+                    <Ink w={0.015} />
+                  </mesh>
+                  <mesh rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.snow)}>
+                    <torusGeometry args={[0.2, 0.05, 8, 18]} />
+                  </mesh>
+                  <mesh position={[0, 0.4, 0]} material={toon(PAL.snow)}>
+                    <sphereGeometry args={[0.06, 8, 6]} />
+                  </mesh>
+                </group>
+              </group>
+              {/* bras qui salue */}
+              <group ref={arm} position={[0, 0.15, 0.32]} userData={{ dynamic: true }}>
+                <mesh position={[0, -0.18, 0]} material={toon(PAL.red)}>
+                  <capsuleGeometry args={[0.07, 0.25, 4, 8]} />
+                </mesh>
+                <mesh position={[0, -0.38, 0]} material={toon(PAL.black)}>
+                  <sphereGeometry args={[0.08, 8, 6]} />
                 </mesh>
               </group>
             </group>
-            {/* bras qui salue */}
-            <group ref={arm} position={[0, 0.15, 0.32]}>
-              <mesh position={[0, -0.18, 0]} material={toon(PAL.red)}>
-                <capsuleGeometry args={[0.07, 0.25, 4, 8]} />
-              </mesh>
-              <mesh position={[0, -0.38, 0]} material={toon(PAL.black)}>
-                <sphereGeometry args={[0.08, 8, 6]} />
-              </mesh>
-            </group>
-          </group>
-          {/* rênes + rennes (deux paires) */}
-          <mesh geometry={reins} position={[0, 0, 0.25]} material={toon('#7a4422')} />
-          <mesh geometry={reins} position={[0, 0, -0.25]} material={toon('#7a4422')} />
-          <Reindeer position={[2.2, 0.75, 0.3]} />
-          <Reindeer position={[2.2, 0.75, -0.3]} />
-          <Reindeer lead position={[3.6, 0.85, 0]} />
+            {/* rênes + rennes (deux paires) */}
+            <mesh geometry={reins} position={[0, 0, 0.25]} material={toon('#7a4422')} />
+            <mesh geometry={reins} position={[0, 0, -0.25]} material={toon('#7a4422')} />
+            <Reindeer position={[2.2, 0.75, 0.3]} />
+            <Reindeer position={[2.2, 0.75, -0.3]} />
+            <Reindeer lead position={[3.6, 0.85, 0]} />
+          </Static>
         </group>
       </group>
       <instancedMesh ref={sparks} args={[undefined, undefined, N]} frustumCulled={false}>

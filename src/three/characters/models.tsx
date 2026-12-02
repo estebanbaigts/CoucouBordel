@@ -362,9 +362,9 @@ export function Galudgi({ rig }: { rig: Rig }) {
       </group>
       {/* cadeaux jonglés */}
       <group ref={rig.prop}>
-        <Gift size={0.2} color={PAL.red} ribbon={PAL.yellow} />
-        <Gift size={0.2} color={PAL.yellow} ribbon={PAL.pink} />
-        <Gift size={0.2} color={PAL.pink} ribbon={PAL.snow} />
+        <Gift size={0.2} color={PAL.red} ribbon={PAL.yellow} userData={{ dynamic: true }} />
+        <Gift size={0.2} color={PAL.yellow} ribbon={PAL.pink} userData={{ dynamic: true }} />
+        <Gift size={0.2} color={PAL.pink} ribbon={PAL.snow} userData={{ dynamic: true }} />
       </group>
     </group>
   )

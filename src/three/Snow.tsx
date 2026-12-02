@@ -3,11 +3,13 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { toon, PAL } from './materials'
 import { Ink } from './Ink'
+import { Static } from './Static'
 import { halfBeamAt, sheerAt, uAt } from './boat/geometry'
 import { DECK_TOP, HALF_LENGTH, UPPER } from './boat/layout'
 import { makeRng } from '../audio/dj/tracks'
 import { interactive } from './interact'
 import { sincePoke, useStore } from '../state/store'
+import { QUALITY } from '../state/quality'
 
 /* ───────────── Flocons : tout est calculé dans le shader (rien à mettre à jour côté CPU) ───────────── */
 
@@ -47,7 +49,7 @@ void main() {
 export function Snowfall() {
   const quality = useStore((s) => s.quality)
   const reduced = useStore((s) => s.reducedMotion)
-  const count = quality === 'high' ? 1400 : 600
+  const count = QUALITY[quality].snowflakes
   const geo = useMemo(() => {
     const r = makeRng(99)
     const seeds = new Float32Array(count * 4)
@@ -135,54 +137,56 @@ function Snowman(props: JSX.IntrinsicElements['group']) {
     g.current.rotation.z = wobble + Math.sin(s.clock.elapsedTime * 1.3) * 0.02
   })
   return (
-    <group {...props} {...interactive('snowman')}>
-      <group ref={g}>
-        {[
-          [0.36, 0.32],
-          [0.27, 0.82],
-          [0.2, 1.2],
-        ].map(([r, y], i) => (
-          <mesh key={i} position={[0, y, 0]} material={toon(PAL.snow)}>
-            <icosahedronGeometry args={[r, 2]} />
-            <Ink w={0.02} />
+    <Static>
+      <group {...props} {...interactive('snowman')}>
+        <group ref={g} userData={{ dynamic: true }}>
+          {[
+            [0.36, 0.32],
+            [0.27, 0.82],
+            [0.2, 1.2],
+          ].map(([r, y], i) => (
+            <mesh key={i} position={[0, y, 0]} material={toon(PAL.snow)}>
+              <icosahedronGeometry args={[r, 2]} />
+              <Ink w={0.02} />
+            </mesh>
+          ))}
+          {/* yeux, boutons et nez-carotte */}
+          {[-0.07, 0.07].map((x) => (
+            <mesh key={x} position={[x, 1.25, 0.17]} material={toon(PAL.black)}>
+              <sphereGeometry args={[0.025, 6, 5]} />
+            </mesh>
+          ))}
+          {[0.95, 0.8, 0.65].map((y) => (
+            <mesh key={y} position={[0, y, 0.26]} material={toon(PAL.black)}>
+              <sphereGeometry args={[0.03, 6, 5]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 1.19, 0.24]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.orange)}>
+            <coneGeometry args={[0.04, 0.2, 8]} />
           </mesh>
-        ))}
-        {/* yeux, boutons et nez-carotte */}
-        {[-0.07, 0.07].map((x) => (
-          <mesh key={x} position={[x, 1.25, 0.17]} material={toon(PAL.black)}>
-            <sphereGeometry args={[0.025, 6, 5]} />
-          </mesh>
-        ))}
-        {[0.95, 0.8, 0.65].map((y) => (
-          <mesh key={y} position={[0, y, 0.26]} material={toon(PAL.black)}>
-            <sphereGeometry args={[0.03, 6, 5]} />
-          </mesh>
-        ))}
-        <mesh position={[0, 1.19, 0.24]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.orange)}>
-          <coneGeometry args={[0.04, 0.2, 8]} />
-        </mesh>
-        {/* écharpe + chapeau */}
-        <mesh position={[0, 1.04, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.red)}>
-          <torusGeometry args={[0.19, 0.05, 8, 20]} />
-          <Ink w={0.012} />
-        </mesh>
-        <mesh position={[0.12, 0.92, 0.12]} rotation={[0.3, 0, -0.3]} material={toon(PAL.red)}>
-          <boxGeometry args={[0.08, 0.22, 0.03]} />
-        </mesh>
-        <group position={[0, 1.38, 0]} rotation={[0, 0, -0.15]}>
-          <mesh material={toon(PAL.ink)}>
-            <cylinderGeometry args={[0.2, 0.2, 0.025, 16]} />
-          </mesh>
-          <mesh position={[0, 0.12, 0]} material={toon(PAL.ink)}>
-            <cylinderGeometry args={[0.12, 0.12, 0.24, 16]} />
+          {/* écharpe + chapeau */}
+          <mesh position={[0, 1.04, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.red)}>
+            <torusGeometry args={[0.19, 0.05, 8, 20]} />
             <Ink w={0.012} />
           </mesh>
-          <mesh position={[0, 0.04, 0]} material={toon(PAL.pink)}>
-            <cylinderGeometry args={[0.125, 0.125, 0.05, 16]} />
+          <mesh position={[0.12, 0.92, 0.12]} rotation={[0.3, 0, -0.3]} material={toon(PAL.red)}>
+            <boxGeometry args={[0.08, 0.22, 0.03]} />
           </mesh>
+          <group position={[0, 1.38, 0]} rotation={[0, 0, -0.15]}>
+            <mesh material={toon(PAL.ink)}>
+              <cylinderGeometry args={[0.2, 0.2, 0.025, 16]} />
+            </mesh>
+            <mesh position={[0, 0.12, 0]} material={toon(PAL.ink)}>
+              <cylinderGeometry args={[0.12, 0.12, 0.24, 16]} />
+              <Ink w={0.012} />
+            </mesh>
+            <mesh position={[0, 0.04, 0]} material={toon(PAL.pink)}>
+              <cylinderGeometry args={[0.125, 0.125, 0.05, 16]} />
+            </mesh>
+          </group>
         </group>
       </group>
-    </group>
+    </Static>
   )
 }
 

@@ -68,6 +68,8 @@ export function toon(color: string, opts: { emissive?: string; emissiveIntensity
       emissiveIntensity: opts.emissiveIntensity ?? 0,
       side: opts.side ?? THREE.FrontSide,
     })
+    // couleur fixe et sans lueur : peut être « cuite » dans les sommets lors de la fusion (merge.ts)
+    m.userData.bakeable = !opts.emissive || (opts.emissiveIntensity ?? 0) === 0
     cache.set(key, m)
   }
   return m

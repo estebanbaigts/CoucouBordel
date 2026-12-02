@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Performer } from './Performer'
+import { Static } from '../Static'
 import { toon } from '../materials'
 import { Ink } from '../Ink'
 import { DrumKit, Keyboard, Congas, DJTable, MicStand, Grill } from './Gear'
@@ -11,6 +12,7 @@ import { BOOTH, GRILL, HOLD, UPPER } from '../boat/layout'
 import { stageById, ROOFTOP_GUEST, type Act, type Role } from '../../config/stages'
 import { useStore } from '../../state/store'
 import type { Spot } from '../characters/hop'
+import { useRoomVisibility } from '../boat/roomOpen'
 
 const X0 = MAIN_STAGE.x0
 const Y = MAIN_STAGE.top
@@ -73,7 +75,9 @@ function MainAct({ act, active }: { act: Act; active: boolean }) {
   const djs = act.members.filter((o) => o.role === 'dj')
   return (
     <group ref={g}>
-      <ActGear act={act} />
+      <Static>
+        <ActGear act={act} />
+      </Static>
       {act.members.map((m, i) => {
         let [x, z] = MAIN_SLOT[m.role]
         // B2B : deux DJ côte à côte derrière la même table
@@ -89,8 +93,9 @@ function MainAct({ act, active }: { act: Act; active: boolean }) {
 export function MainStageActs() {
   const current = useStore((s) => s.stageAct.main)
   const stage = stageById('main')
+  const inside = useRoomVisibility('main')
   return (
-    <group>
+    <group ref={inside}>
       {stage.acts.map((act, i) => (
         <MainAct key={act.id} act={act} active={i === current % stage.acts.length} />
       ))}
@@ -101,8 +106,9 @@ export function MainStageActs() {
 /** CONTRE-SOIRÉE : Polysonic Festival à la cabine du fond de cale. */
 export function ContreActs() {
   const act = stageById('contre').acts[0]
+  const inside = useRoomVisibility('contre')
   return (
-    <group>
+    <group ref={inside}>
       {act.members.map((m) => (
         <Performer key={m.name} member={m} spot={{ pos: [HOLD_BOOTH.x - 0.62, HOLD.floor + 0.05, 0], rotY: FACE }} />
       ))}

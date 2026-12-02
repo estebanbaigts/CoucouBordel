@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { toon, PAL } from '../materials'
 import { Ink } from '../Ink'
+import { Static } from '../Static'
 import { catenary, tubeAlong } from './geometry'
 import { BOW_TIP, DECK_TOP, FRONT, MAST, STERN, UPPER, WHEEL } from './layout'
 import { env } from '../../state/env'
@@ -89,9 +90,11 @@ function StringLights() {
 
   return (
     <group>
-      {wires.map((g, i) => (
-        <mesh key={i} geometry={g} material={toon(PAL.ink, { painted: false })} />
-      ))}
+      <Static>
+        {wires.map((g, i) => (
+          <mesh key={i} geometry={g} material={toon(PAL.ink, { painted: false })} />
+        ))}
+      </Static>
       <instancedMesh ref={bulbs} args={[undefined, undefined, bulbPts.length]}>
         <sphereGeometry args={[0.075, 10, 8]} />
         <meshBasicMaterial toneMapped={false} />
@@ -130,6 +133,7 @@ function DiscoBall() {
       </mesh>
       <group
         ref={ball}
+        userData={{ dynamic: true }}
         {...interactive('disco', () => {
           const st = useStore.getState()
           st.setTod(st.tod === 'night' ? 'day' : 'night')
@@ -141,7 +145,7 @@ function DiscoBall() {
         </mesh>
       </group>
       {/* faisceaux colorés qui tournent */}
-      <group ref={spots}>
+      <group ref={spots} userData={{ dynamic: true }}>
         {Array.from({ length: 8 }, (_, i) => {
           const a = (i / 8) * Math.PI * 2
           return (
@@ -199,7 +203,7 @@ function ChristmasTree() {
   })
   return (
     <group position={[STERN.tree, DECK_TOP, -1.0]} scale={0.62} {...interactive('tree')}>
-      <group ref={g}>
+      <group ref={g} userData={{ dynamic: true }}>
         <mesh position={[0, 0.2, 0]} material={toon(PAL.red)}>
           <cylinderGeometry args={[0.3, 0.24, 0.4, 12]} />
           <Ink w={0.02} />
@@ -290,12 +294,35 @@ function GiftPile({ pid: id, ...props }: { pid: string } & Omit<JSX.IntrinsicEle
   })
   return (
     <group {...props} {...interactive(id)}>
-      <group ref={g}>
-        <Gift size={0.55} color={PAL.red} ribbon={PAL.yellow} position={[0, 0, 0]} rotation={[0, 0.3, 0]} />
-        <Gift size={0.42} color={PAL.pink} ribbon={PAL.snow} position={[0.55, 0, 0.2]} rotation={[0, -0.4, 0]} />
-        <Gift size={0.36} color={PAL.yellow} ribbon={PAL.red} position={[0.1, 0, 0.55]} rotation={[0, 0.9, 0]} />
-        <Gift size={0.3} color={'#6fd0ff'} ribbon={PAL.pink} position={[0.15, 0.47, 0.05]} rotation={[0, 0.2, 0]} />
-      </group>
+      <Static>
+        <group ref={g}>
+          <Gift size={0.55} color={PAL.red} ribbon={PAL.yellow} position={[0, 0, 0]} rotation={[0, 0.3, 0]} userData={{ dynamic: true }} />
+          <Gift
+            size={0.42}
+            color={PAL.pink}
+            ribbon={PAL.snow}
+            position={[0.55, 0, 0.2]}
+            rotation={[0, -0.4, 0]}
+            userData={{ dynamic: true }}
+          />
+          <Gift
+            size={0.36}
+            color={PAL.yellow}
+            ribbon={PAL.red}
+            position={[0.1, 0, 0.55]}
+            rotation={[0, 0.9, 0]}
+            userData={{ dynamic: true }}
+          />
+          <Gift
+            size={0.3}
+            color={'#6fd0ff'}
+            ribbon={PAL.pink}
+            position={[0.15, 0.47, 0.05]}
+            rotation={[0, 0.2, 0]}
+            userData={{ dynamic: true }}
+          />
+        </group>
+      </Static>
       <instancedMesh ref={conf} args={[undefined, undefined, N]} visible={false}>
         <planeGeometry args={[0.09, 0.05]} />
         <meshBasicMaterial side={THREE.DoubleSide} toneMapped={false} />
@@ -306,35 +333,39 @@ function GiftPile({ pid: id, ...props }: { pid: string } & Omit<JSX.IntrinsicEle
 
 export function Decorations() {
   return (
-    <group>
-      <StringLights />
-      <DiscoBall />
-      <ChristmasTree />
-      <GiftPile pid="gifts-roof" position={[WHEEL.x0 + 1.7, WHEEL.roofTop, -0.55]} />
-      <GiftPile pid="gifts-stern" position={[STERN.gifts, DECK_TOP, 1.05]} rotation={[0, 1.2, 0]} scale={0.8} />
-      {/* enceintes du dancefloor */}
-      {[1, -1].map((s) => (
-        <group key={s} position={[FRONT.speakers, DECK_TOP, s * 1.25]} rotation={[0, Math.PI / 2 - s * 0.35, 0]}>
-          <Speaker size={1.0} />
-          <Speaker size={0.7} position={[0, 1.0, 0]} />
-        </group>
-      ))}
-      {/* bitte d'amarrage + cordage enroulé */}
-      {[
-        [STERN.bollard, 1.3],
-        [STERN.bollard, -1.3],
-        [BOW_TIP - 1.8, 0.7],
-        [BOW_TIP - 1.8, -0.7],
-      ].map(([x, z], i) => (
-        <group key={i} position={[x, DECK_TOP, z]}>
-          <mesh position={[0, 0.18, 0]} material={toon(PAL.ink)}>
-            <cylinderGeometry args={[0.1, 0.13, 0.36, 10]} />
-          </mesh>
-          <mesh position={[0, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon('#e9c27a')}>
-            <torusGeometry args={[0.24, 0.06, 6, 16]} />
-          </mesh>
-        </group>
-      ))}
-    </group>
+    <Static>
+      <group>
+        <StringLights />
+        <DiscoBall />
+        <ChristmasTree />
+        <GiftPile pid="gifts-roof" position={[WHEEL.x0 + 1.7, WHEEL.roofTop, -0.55]} />
+        <GiftPile pid="gifts-stern" position={[STERN.gifts, DECK_TOP, 1.05]} rotation={[0, 1.2, 0]} scale={0.8} />
+        {/* enceintes du dancefloor */}
+        {[1, -1].map((s) => (
+          <group key={s} position={[FRONT.speakers, DECK_TOP, s * 1.25]} rotation={[0, Math.PI / 2 - s * 0.35, 0]}>
+            <Speaker size={1.0} />
+            <Speaker size={0.7} position={[0, 1.0, 0]} />
+          </group>
+        ))}
+        <Static>
+          {/* bitte d'amarrage + cordage enroulé */}
+          {[
+            [STERN.bollard, 1.3],
+            [STERN.bollard, -1.3],
+            [BOW_TIP - 1.8, 0.7],
+            [BOW_TIP - 1.8, -0.7],
+          ].map(([x, z], i) => (
+            <group key={i} position={[x, DECK_TOP, z]}>
+              <mesh position={[0, 0.18, 0]} material={toon(PAL.ink)}>
+                <cylinderGeometry args={[0.1, 0.13, 0.36, 10]} />
+              </mesh>
+              <mesh position={[0, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon('#e9c27a')}>
+                <torusGeometry args={[0.24, 0.06, 6, 16]} />
+              </mesh>
+            </group>
+          ))}
+        </Static>
+      </group>
+    </Static>
   )
 }

@@ -49,7 +49,9 @@ export function BoatModel() {
       <MainStageActs />
       <ContreActs />
       <RooftopGuest />
-      <Elves />
+      <Elves zone="deck" />
+      <Elves zone="main" />
+      <Elves zone="contre" />
       <BoatSnow />
     </group>
   )

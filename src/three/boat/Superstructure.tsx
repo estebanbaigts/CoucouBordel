@@ -5,6 +5,7 @@ import { RoundedBox, Text } from '@react-three/drei'
 import { toon, toonGradient, PAL } from '../materials'
 import { Ink } from '../Ink'
 import { Railing } from './Railing'
+import { Static } from '../Static'
 import { deckTexture } from './geometry'
 import { UPPER, WHEEL, MAST, FUNNEL, DECK_TOP, STERN } from './layout'
 import { FONT_DISPLAY } from './Hull'
@@ -172,22 +173,24 @@ function Funnel() {
     })
   })
   return (
-    <group position={[FUNNEL.x, UPPER.top, FUNNEL.z]} {...interactive('funnel')}>
-      <mesh geometry={profile} material={toon(PAL.red, { side: THREE.DoubleSide })}>
-        <Ink w={0.04} />
-      </mesh>
-      <mesh position={[0, 1.42, 0]} material={toon(PAL.black)}>
-        <cylinderGeometry args={[0.535, 0.505, 0.22, 24, 1, true]} />
-      </mesh>
-      <Star size={0.28} fill={PAL.yellow} rim={PAL.ink} position={[0.47, 0.85, 0]} rotation={[0, Math.PI / 2, 0.15]} />
-      <group ref={smoke}>
-        {Array.from({ length: 7 }, (_, i) => (
-          <mesh key={i} material={toon(i % 3 === 0 ? PAL.softPink : '#ffffff')}>
-            <icosahedronGeometry args={[1, 1]} />
-          </mesh>
-        ))}
+    <Static>
+      <group position={[FUNNEL.x, UPPER.top, FUNNEL.z]} {...interactive('funnel')}>
+        <mesh geometry={profile} material={toon(PAL.red, { side: THREE.DoubleSide })}>
+          <Ink w={0.04} />
+        </mesh>
+        <mesh position={[0, 1.42, 0]} material={toon(PAL.black)}>
+          <cylinderGeometry args={[0.535, 0.505, 0.22, 24, 1, true]} />
+        </mesh>
+        <Star size={0.28} fill={PAL.yellow} rim={PAL.ink} position={[0.47, 0.85, 0]} rotation={[0, Math.PI / 2, 0.15]} />
+        <group ref={smoke}>
+          {Array.from({ length: 7 }, (_, i) => (
+            <mesh key={i} material={toon(i % 3 === 0 ? PAL.softPink : '#ffffff')} userData={{ dynamic: true }}>
+              <icosahedronGeometry args={[1, 1]} />
+            </mesh>
+          ))}
+        </group>
       </group>
-    </group>
+    </Static>
   )
 }
 
@@ -274,126 +277,131 @@ export function Superstructure() {
   return (
     <group>
       <WindowGlowUpdater />
-      {/* ——— PONT SUPÉRIEUR ——— */}
-      <RoundedBox args={[upLen, 0.2, UPPER.hz * 2]} radius={0.06} position={[upCx, UPPER.top - 0.1, 0]} material={toon(PAL.red)}>
-        <Ink w={0.035} />
-      </RoundedBox>
-      <mesh position={[upCx, UPPER.top + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} material={deckMat} receiveShadow>
-        <planeGeometry args={[upLen - 0.1, UPPER.hz * 2 - 0.1]} />
-      </mesh>
-      <Railing path={upperRail} height={0.6} spacing={0.42} color={PAL.cream} />
-
-      {/* échelle avant (pont principal → pont supérieur) */}
-      <group position={[UPPER.x1 - 0.45, DECK_TOP, UPPER.hz - 0.25]}>
-        {[-0.3, 0.3].map((dz) => (
-          <mesh key={dz} position={[0.55, 1.05, dz]} rotation={[0, 0, 0.5]} material={toon(PAL.yellow)}>
-            <boxGeometry args={[0.08, 2.4, 0.08]} />
-            <Ink w={0.015} />
-          </mesh>
-        ))}
-        {Array.from({ length: 7 }, (_, i) => (
-          <mesh key={i} position={[1.1 - i * 0.16, 0.2 + i * 0.3, 0]} material={toon(PAL.yellow)}>
-            <boxGeometry args={[0.18, 0.05, 0.6]} />
-          </mesh>
-        ))}
-      </group>
-
-      {/* ——— TIMONERIE ——— */}
-      <RoundedBox
-        args={[whLen, whH, WHEEL.hz * 2]}
-        radius={0.14}
-        smoothness={3}
-        position={[whCx, WHEEL.y0 + whH / 2, 0]}
-        material={toon('#69cfff')}
-        castShadow
-      >
-        <Ink w={0.045} />
-      </RoundedBox>
-      {[-0.65, 0, 0.65].map((z) => (
-        <ArchWindow
-          key={z}
-          w={0.46}
-          h={0.9}
-          frame={PAL.yellow}
-          position={[WHEEL.x1 + 0.01, WHEEL.y0 + 0.95, z]}
-          rotation={[0, Math.PI / 2, 0]}
-        />
-      ))}
-      {[WHEEL.x0 + 0.7, WHEEL.x0 + 1.7].map((x) =>
-        [1, -1].map((side) => (
-          <ArchWindow
-            key={`${x}${side}`}
-            w={0.46}
-            h={0.8}
-            frame={PAL.yellow}
-            position={[x, WHEEL.y0 + 0.95, side * (WHEEL.hz + 0.01)]}
-            rotation={[0, side > 0 ? 0 : Math.PI, 0]}
-          />
-        )),
-      )}
-      {/* toit + neige épaisse */}
-      <RoundedBox
-        args={[whLen + 0.5, 0.18, WHEEL.hz * 2 + 0.5]}
-        radius={0.06}
-        position={[whCx, WHEEL.y1 + 0.09, 0]}
-        material={toon(PAL.red)}
-      >
-        <Ink w={0.035} />
-      </RoundedBox>
-      <SnowCap size={[whLen + 0.45, 0.3, WHEEL.hz * 2 + 0.45]} position={[whCx, WHEEL.y1 + 0.3, 0]} />
-      <SnowCap size={[upLen * 0.18, 0.2, 1.2]} position={[UPPER.x0 + 0.7, UPPER.top + 0.1, -1.1]} />
+      {/* parties animées */}
       <Radar />
-      <Sign label="COUCOU" position={[WHEEL.x0 + 0.35, WHEEL.roofTop + 1.4, -0.55]} rotation={[0.05, 0.35, 0.12]} />
-      <Sign label="BORDEL" position={[WHEEL.x0 + 0.65, WHEEL.roofTop + 1.95, 0.35]} rotation={[-0.04, 0.2, -0.1]} />
       <Funnel />
-
-      {/* ——— MÂT + NID DE PIE ——— */}
       <group position={[MAST.x, DECK_TOP, 0]}>
-        <mesh position={[0, (MAST.top - DECK_TOP) / 2, 0]} material={toon(PAL.wood)}>
-          <cylinderGeometry args={[0.09, 0.14, MAST.top - DECK_TOP, 12]} />
-          <Ink w={0.025} />
+        <SpinningStar />
+      </group>
+      <Flag position={[STERN.pole, DECK_TOP + 2.9, 0]} />
+      {/* tout le reste ne bouge pas : fusionné (voir Static) */}
+      <Static>
+        {/* ——— PONT SUPÉRIEUR ——— */}
+        <RoundedBox args={[upLen, 0.2, UPPER.hz * 2]} radius={0.06} position={[upCx, UPPER.top - 0.1, 0]} material={toon(PAL.red)}>
+          <Ink w={0.035} />
+        </RoundedBox>
+        <mesh position={[upCx, UPPER.top + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} material={deckMat} receiveShadow>
+          <planeGeometry args={[upLen - 0.1, UPPER.hz * 2 - 0.1]} />
         </mesh>
-        {/* nid de pie (tonneau) */}
-        <group position={[0, MAST.nestY - DECK_TOP, 0]}>
-          <mesh position={[0, 0.35, 0]} material={toon(PAL.orange, { side: THREE.DoubleSide })}>
-            <cylinderGeometry args={[0.62, 0.52, 0.75, 20, 1, true]} />
-            <Ink w={0.03} />
-          </mesh>
-          <mesh material={toon(PAL.woodDark)}>
-            <cylinderGeometry args={[0.52, 0.52, 0.08, 20]} />
-          </mesh>
-          {[0.1, 0.6].map((y) => (
-            <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.ink)}>
-              <torusGeometry args={[0.55 + y * 0.12, 0.035, 6, 24]} />
+        <Railing path={upperRail} height={0.6} spacing={0.42} color={PAL.cream} />
+
+        {/* échelle avant (pont principal → pont supérieur) */}
+        <group position={[UPPER.x1 - 0.45, DECK_TOP, UPPER.hz - 0.25]}>
+          {[-0.3, 0.3].map((dz) => (
+            <mesh key={dz} position={[0.55, 1.05, dz]} rotation={[0, 0, 0.5]} material={toon(PAL.yellow)}>
+              <boxGeometry args={[0.08, 2.4, 0.08]} />
+              <Ink w={0.015} />
+            </mesh>
+          ))}
+          {Array.from({ length: 7 }, (_, i) => (
+            <mesh key={i} position={[1.1 - i * 0.16, 0.2 + i * 0.3, 0]} material={toon(PAL.yellow)}>
+              <boxGeometry args={[0.18, 0.05, 0.6]} />
             </mesh>
           ))}
         </group>
-        {/* vergue */}
-        <mesh position={[0, MAST.top - 1.6 - DECK_TOP, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.wood)}>
-          <cylinderGeometry args={[0.06, 0.06, 3.2, 8]} />
-          <Ink w={0.02} />
-        </mesh>
-        {/* bôme qui porte la boule à facettes */}
-        <mesh position={[-0.8, MAST.nestY - 1.2 - DECK_TOP, 0]} rotation={[0, 0, Math.PI / 2]} material={toon(PAL.wood)}>
-          <cylinderGeometry args={[0.05, 0.05, 1.7, 8]} />
-          <Ink w={0.02} />
-        </mesh>
-        {/* échelons */}
-        {Array.from({ length: Math.floor((MAST.nestY - DECK_TOP) / 0.36) }, (_, i) => (
-          <mesh key={i} position={[0.14, 0.4 + i * 0.36, 0]} material={toon(PAL.yellow)}>
-            <boxGeometry args={[0.04, 0.04, 0.34]} />
-          </mesh>
-        ))}
-        <SpinningStar />
-      </group>
 
-      {/* poteau de poupe (attache des guirlandes) */}
-      <mesh position={[STERN.pole, DECK_TOP + 1.6, 0]} material={toon(PAL.wood)}>
-        <cylinderGeometry args={[0.06, 0.08, 3.2, 8]} />
-        <Ink w={0.02} />
-      </mesh>
-      {/* drapeau de poupe */}
-      <Flag position={[STERN.pole, DECK_TOP + 2.9, 0]} />
+        {/* ——— TIMONERIE ——— */}
+        <RoundedBox
+          args={[whLen, whH, WHEEL.hz * 2]}
+          radius={0.14}
+          smoothness={3}
+          position={[whCx, WHEEL.y0 + whH / 2, 0]}
+          material={toon('#69cfff')}
+          castShadow
+        >
+          <Ink w={0.045} />
+        </RoundedBox>
+        {[-0.65, 0, 0.65].map((z) => (
+          <ArchWindow
+            key={z}
+            w={0.46}
+            h={0.9}
+            frame={PAL.yellow}
+            position={[WHEEL.x1 + 0.01, WHEEL.y0 + 0.95, z]}
+            rotation={[0, Math.PI / 2, 0]}
+          />
+        ))}
+        {[WHEEL.x0 + 0.7, WHEEL.x0 + 1.7].map((x) =>
+          [1, -1].map((side) => (
+            <ArchWindow
+              key={`${x}${side}`}
+              w={0.46}
+              h={0.8}
+              frame={PAL.yellow}
+              position={[x, WHEEL.y0 + 0.95, side * (WHEEL.hz + 0.01)]}
+              rotation={[0, side > 0 ? 0 : Math.PI, 0]}
+            />
+          )),
+        )}
+        {/* toit + neige épaisse */}
+        <RoundedBox
+          args={[whLen + 0.5, 0.18, WHEEL.hz * 2 + 0.5]}
+          radius={0.06}
+          position={[whCx, WHEEL.y1 + 0.09, 0]}
+          material={toon(PAL.red)}
+        >
+          <Ink w={0.035} />
+        </RoundedBox>
+        <SnowCap size={[whLen + 0.45, 0.3, WHEEL.hz * 2 + 0.45]} position={[whCx, WHEEL.y1 + 0.3, 0]} />
+        <SnowCap size={[upLen * 0.18, 0.2, 1.2]} position={[UPPER.x0 + 0.7, UPPER.top + 0.1, -1.1]} />
+        <Sign label="COUCOU" position={[WHEEL.x0 + 0.35, WHEEL.roofTop + 1.4, -0.55]} rotation={[0.05, 0.35, 0.12]} />
+        <Sign label="BORDEL" position={[WHEEL.x0 + 0.65, WHEEL.roofTop + 1.95, 0.35]} rotation={[-0.04, 0.2, -0.1]} />
+
+        {/* ——— MÂT + NID DE PIE ——— */}
+        <group position={[MAST.x, DECK_TOP, 0]}>
+          <mesh position={[0, (MAST.top - DECK_TOP) / 2, 0]} material={toon(PAL.wood)}>
+            <cylinderGeometry args={[0.09, 0.14, MAST.top - DECK_TOP, 12]} />
+            <Ink w={0.025} />
+          </mesh>
+          {/* nid de pie (tonneau) */}
+          <group position={[0, MAST.nestY - DECK_TOP, 0]}>
+            <mesh position={[0, 0.35, 0]} material={toon(PAL.orange, { side: THREE.DoubleSide })}>
+              <cylinderGeometry args={[0.62, 0.52, 0.75, 20, 1, true]} />
+              <Ink w={0.03} />
+            </mesh>
+            <mesh material={toon(PAL.woodDark)}>
+              <cylinderGeometry args={[0.52, 0.52, 0.08, 20]} />
+            </mesh>
+            {[0.1, 0.6].map((y) => (
+              <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.ink)}>
+                <torusGeometry args={[0.55 + y * 0.12, 0.035, 6, 24]} />
+              </mesh>
+            ))}
+          </group>
+          {/* vergue */}
+          <mesh position={[0, MAST.top - 1.6 - DECK_TOP, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.wood)}>
+            <cylinderGeometry args={[0.06, 0.06, 3.2, 8]} />
+            <Ink w={0.02} />
+          </mesh>
+          {/* bôme qui porte la boule à facettes */}
+          <mesh position={[-0.8, MAST.nestY - 1.2 - DECK_TOP, 0]} rotation={[0, 0, Math.PI / 2]} material={toon(PAL.wood)}>
+            <cylinderGeometry args={[0.05, 0.05, 1.7, 8]} />
+            <Ink w={0.02} />
+          </mesh>
+          {/* échelons */}
+          {Array.from({ length: Math.floor((MAST.nestY - DECK_TOP) / 0.36) }, (_, i) => (
+            <mesh key={i} position={[0.14, 0.4 + i * 0.36, 0]} material={toon(PAL.yellow)}>
+              <boxGeometry args={[0.04, 0.04, 0.34]} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* poteau de poupe (attache des guirlandes) */}
+        <mesh position={[STERN.pole, DECK_TOP + 1.6, 0]} material={toon(PAL.wood)}>
+          <cylinderGeometry args={[0.06, 0.08, 3.2, 8]} />
+          <Ink w={0.02} />
+        </mesh>
+      </Static>
     </group>
   )
 }

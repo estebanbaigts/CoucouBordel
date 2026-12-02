@@ -3,11 +3,13 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { toon, PAL } from '../materials'
 import { Ink } from '../Ink'
+import { Static } from '../Static'
 import { waveHeight, SAIL_SPEED } from './waves'
 import { LifeRing, Star } from '../boat/Superstructure'
 import { Gift } from '../boat/Decorations'
 import { interactive } from '../interact'
 import { sincePoke, useStore } from '../../state/store'
+import { QUALITY } from '../../state/quality'
 import { tubeAlong } from '../boat/geometry'
 import { boatRef } from '../BoatModel'
 import { BOW_TIP, HALF_LENGTH } from '../boat/layout'
@@ -86,15 +88,18 @@ function FloatItem({ kind }: { kind: Kind }) {
 }
 
 export function Floaters() {
+  const count = useStore((s) => QUALITY[s.quality].floaters)
   const items = useMemo(() => {
     const kinds: Kind[] = ['buoy', 'gift', 'duck', 'ring', 'ball', 'duck', 'buoy', 'gift', 'ring', 'ball', 'buoy', 'duck', 'gift', 'ball']
     let s = 11
     const r = () => (s = (s * 16807) % 2147483647) / 2147483647
-    return kinds.map((kind, i) => {
-      const side = i % 2 ? 1 : -1
-      return { kind, id: `float-${i}`, x: -55 + r() * 110, z: side * (6 + r() * 26), rot: r() * 6, scale: 0.9 + r() * 0.6 }
-    })
-  }, [])
+    return kinds
+      .map((kind, i) => {
+        const side = i % 2 ? 1 : -1
+        return { kind, id: `float-${i}`, x: -55 + r() * 110, z: side * (6 + r() * 26), rot: r() * 6, scale: 0.9 + r() * 0.6 }
+      })
+      .slice(0, count)
+  }, [count])
   const refs = useRef<(THREE.Group | null)[]>([])
   useFrame((st, dt) => {
     const t = st.clock.elapsedTime
@@ -117,7 +122,9 @@ export function Floaters() {
     <group>
       {items.map((it, i) => (
         <group key={it.id} ref={(o) => (refs.current[i] = o)} scale={it.scale} {...interactive(it.id)}>
-          <FloatItem kind={it.kind} />
+          <Static>
+            <FloatItem kind={it.kind} />
+          </Static>
         </group>
       ))}
       <Flamingo />
@@ -171,33 +178,35 @@ function Flamingo() {
       <mesh ref={rope} material={toon('#e9c27a')} />
       <group ref={g} {...interactive('flamingo')}>
         <group scale={1.1}>
-          <mesh rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.pink)}>
-            <torusGeometry args={[0.85, 0.32, 14, 32]} />
-            <Ink w={0.035} />
-          </mesh>
-          <mesh geometry={neck} material={toon(PAL.pink)}>
-            <Ink w={0.03} />
-          </mesh>
-          <group position={[1.05, 2.05, 0]}>
-            <mesh material={toon(PAL.pink)}>
-              <sphereGeometry args={[0.28, 16, 12]} />
+          <Static>
+            <mesh rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.pink)}>
+              <torusGeometry args={[0.85, 0.32, 14, 32]} />
+              <Ink w={0.035} />
+            </mesh>
+            <mesh geometry={neck} material={toon(PAL.pink)}>
               <Ink w={0.03} />
             </mesh>
-            <mesh position={[0.32, -0.08, 0]} rotation={[0, 0, -2.0]} material={toon(PAL.black)}>
-              <coneGeometry args={[0.09, 0.32, 10]} />
-            </mesh>
-            {[-1, 1].map((s) => (
-              <mesh key={s} position={[0.12, 0.08, s * 0.2]} material={toon(PAL.black)}>
-                <sphereGeometry args={[0.045, 8, 6]} />
+            <group position={[1.05, 2.05, 0]}>
+              <mesh material={toon(PAL.pink)}>
+                <sphereGeometry args={[0.28, 16, 12]} />
+                <Ink w={0.03} />
               </mesh>
-            ))}
-          </group>
+              <mesh position={[0.32, -0.08, 0]} rotation={[0, 0, -2.0]} material={toon(PAL.black)}>
+                <coneGeometry args={[0.09, 0.32, 10]} />
+              </mesh>
+              {[-1, 1].map((s) => (
+                <mesh key={s} position={[0.12, 0.08, s * 0.2]} material={toon(PAL.black)}>
+                  <sphereGeometry args={[0.045, 8, 6]} />
+                </mesh>
+              ))}
+            </group>
+            <mesh position={[-0.75, 0.45, 0]} rotation={[0, 0, 0.9]} material={toon(PAL.pink)}>
+              <coneGeometry args={[0.3, 0.6, 12]} />
+              <Ink w={0.03} />
+            </mesh>
+          </Static>
           {/* les invités sans scène profitent de la balade */}
           <FlamantHosts />
-          <mesh position={[-0.75, 0.45, 0]} rotation={[0, 0, 0.9]} material={toon(PAL.pink)}>
-            <coneGeometry args={[0.3, 0.6, 12]} />
-            <Ink w={0.03} />
-          </mesh>
         </group>
       </group>
     </>
@@ -339,29 +348,31 @@ export function FlyingVinyls() {
     })
   })
   return (
-    <group>
-      {cfg.map((c, i) => (
-        <group key={i} ref={(o) => (refs.current[i] = o)} {...interactive(`vinyl-${i}`)}>
-          <group>
-            <mesh material={toon(c.c)}>
-              <cylinderGeometry args={[0.9, 0.9, 0.05, 40]} />
-              <Ink w={0.04} />
-            </mesh>
-            {[0.75, 0.62, 0.5].map((r) => (
-              <mesh key={r} position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} material={toon(PAL.orange)}>
-                <ringGeometry args={[r - 0.025, r, 40]} />
+    <Static>
+      <group>
+        {cfg.map((c, i) => (
+          <group key={i} ref={(o) => (refs.current[i] = o)} {...interactive(`vinyl-${i}`)}>
+            <group userData={{ dynamic: true }}>
+              <mesh material={toon(c.c)}>
+                <cylinderGeometry args={[0.9, 0.9, 0.05, 40]} />
+                <Ink w={0.04} />
               </mesh>
-            ))}
-            <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]} material={toon('#2346ff')}>
-              <circleGeometry args={[0.3, 30]} />
-            </mesh>
-            <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={toon(PAL.black)}>
-              <circleGeometry args={[0.05, 12]} />
-            </mesh>
+              {[0.75, 0.62, 0.5].map((r) => (
+                <mesh key={r} position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} material={toon(PAL.orange)}>
+                  <ringGeometry args={[r - 0.025, r, 40]} />
+                </mesh>
+              ))}
+              <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]} material={toon('#2346ff')}>
+                <circleGeometry args={[0.3, 30]} />
+              </mesh>
+              <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={toon(PAL.black)}>
+                <circleGeometry args={[0.05, 12]} />
+              </mesh>
+            </group>
           </group>
-        </group>
-      ))}
-    </group>
+        ))}
+      </group>
+    </Static>
   )
 }
 
@@ -426,16 +437,19 @@ export function Clouds() {
   })
   return (
     <group ref={g}>
-      {clouds.map((c, i) => (
-        <group key={i} position={c.pos} onUpdate={(o) => o.lookAt(0, c.pos[1], 0)}>
-          {c.puffs.map((p, k) => (
-            <mesh key={k} position={p.p} scale={[p.s, p.s * 0.75, p.s]} material={mat}>
-              <icosahedronGeometry args={[1, 2]} />
-              <Ink w={0.08} />
-            </mesh>
-          ))}
-        </group>
-      ))}
+      {/* les nuages tournent ensemble : leurs bouffées sont fusionnées */}
+      <Static>
+        {clouds.map((c, i) => (
+          <group key={i} position={c.pos} rotation={[0, Math.atan2(-c.pos[0], -c.pos[2]), 0]}>
+            {c.puffs.map((p, k) => (
+              <mesh key={k} position={p.p} scale={[p.s, p.s * 0.75, p.s]} material={mat}>
+                <icosahedronGeometry args={[1, 2]} />
+                <Ink w={0.08} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </Static>
     </group>
   )
 }

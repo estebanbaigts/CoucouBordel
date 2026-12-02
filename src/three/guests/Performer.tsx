@@ -6,6 +6,7 @@ import { useRig } from '../characters/rig'
 import { animateCharacter } from '../characters/CharacterAnimations'
 import { Hop, type Spot } from '../characters/hop'
 import { GuestModel, SHAPE_HEIGHT } from './GuestModel'
+import { Static } from '../Static'
 import { beat } from '../../state/beat'
 import { useStore } from '../../state/store'
 import type { Member, Role } from '../../config/stages'
@@ -22,6 +23,12 @@ type Props = {
   phase?: number
 }
 
+/** Visible à l'écran : l'objet et tous ses parents sont visibles. */
+function isShown(o: THREE.Object3D | null) {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false
+  return true
+}
+
 /** Un·e invité·e sur scène : mascotte + animation de son rôle + étiquette au survol. */
 export function Performer({ member, spot, spotKey = 'home', role, scale = 1, phase = 0 }: Props) {
   const height = SHAPE_HEIGHT[member.shape]
@@ -34,6 +41,8 @@ export function Performer({ member, spot, spotKey = 'home', role, scale = 1, pha
   const r = role ?? member.role
 
   useFrame((state, dt) => {
+    // caché (salle fermée, artiste qui ne joue pas) : on n'anime pas
+    if (!isShown(outer.current)) return
     const st = useStore.getState()
     const t = state.clock.elapsedTime
     hop.retarget(spotKey, spot, outer.current, t)
@@ -57,7 +66,7 @@ export function Performer({ member, spot, spotKey = 'home', role, scale = 1, pha
   })
 
   return (
-    <group ref={outer} scale={scale}>
+    <group ref={outer} scale={scale} userData={{ dynamic: true }}>
       <group
         onPointerOver={(e) => {
           e.stopPropagation()
@@ -67,7 +76,9 @@ export function Performer({ member, spot, spotKey = 'home', role, scale = 1, pha
           if (useStore.getState().hovered === hoverId) useStore.getState().setHovered(null)
         }}
       >
-        <GuestModel rig={rig} member={member} role={r} />
+        <Static key={r}>
+          <GuestModel rig={rig} member={member} role={r} />
+        </Static>
         <mesh position={[0, height / 2, 0]}>
           <capsuleGeometry args={[0.45, height - 0.6, 4, 8]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />

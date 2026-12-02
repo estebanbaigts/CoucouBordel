@@ -4,8 +4,10 @@ import { useFrame } from '@react-three/fiber'
 import { Text } from '@react-three/drei'
 import { toon, PAL } from '../materials'
 import { Ink } from '../Ink'
+import { Static } from '../Static'
 import { hullHalfWidthAt } from './geometry'
 import { HOLD } from './layout'
+import { useRoomVisibility } from './roomOpen'
 import { FONT_DISPLAY } from './Hull'
 import { Turntable, Mixer, Speaker } from '../DJBooth'
 import { beat } from '../../state/beat'
@@ -51,7 +53,8 @@ function bulkheadShape(x: number, steps = 16) {
  * On la découvre par une coupe du flanc tribord (voir Hull.tsx).
  */
 export function Hold() {
-  const light = useRef<THREE.PointLight>(null!)
+  // invisible tant que la coque n'est pas ouverte en coupe
+  const inside = useRoomVisibility('contre')
   const strobe = useRef<THREE.MeshBasicMaterial>(null!)
   const neons = useRef<THREE.Group>(null!)
   const { floorGeo, ceilGeo, backGeo, frontGeo } = useMemo(() => {
@@ -72,7 +75,6 @@ export function Hold() {
   useFrame((s) => {
     const st = useStore.getState()
     const inside = st.camMode === 'contre' ? 1 : 0
-    light.current.intensity = inside * (5 + beat.pulse * beat.energy * 9)
     // stroboscope sur les temps forts quand la fête bat son plein
     strobe.current.opacity = inside * (st.djActive && beat.energy > 0.8 && Math.floor(beat.t) % 2 === 0 ? beat.pulse : 0)
     neons.current.children.forEach((n, i) => {
@@ -83,82 +85,83 @@ export function Hold() {
   })
 
   return (
-    <group>
-      {/* coque intérieure */}
-      <mesh geometry={floorGeo} position={[0, HOLD.floor + 0.05, 0]} material={toon('#3a2a86', { side: THREE.DoubleSide })} />
-      <mesh geometry={ceilGeo} position={[0, HOLD.ceil, 0]} material={toon('#120c30', { side: THREE.DoubleSide })} />
-      <mesh geometry={backGeo} position={[HOLD.x0, 0, 0]} material={toon('#24185c', { side: THREE.DoubleSide })} />
-      <mesh geometry={frontGeo} position={[HOLD.x1, 0, 0]} material={toon('#24185c', { side: THREE.DoubleSide })} />
-      <mesh position={[cx, HOLD.floor + h / 2, HOLD_BACK_Z]} material={toon('#2b1a6e')}>
-        <planeGeometry args={[len, h]} />
-      </mesh>
-      {/* bandes graphiques sur la paroi */}
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} position={[cx, HOLD.floor + 0.35 + i * 0.12, HOLD_BACK_Z + 0.01]}>
-          <planeGeometry args={[len, 0.04]} />
-          <meshBasicMaterial color={[PAL.pink, PAL.orange, PAL.yellow][i]} toneMapped={false} />
+    <group ref={inside}>
+      <Static>
+        {/* coque intérieure */}
+        <mesh geometry={floorGeo} position={[0, HOLD.floor + 0.05, 0]} material={toon('#3a2a86', { side: THREE.DoubleSide })} />
+        <mesh geometry={ceilGeo} position={[0, HOLD.ceil, 0]} material={toon('#120c30', { side: THREE.DoubleSide })} />
+        <mesh geometry={backGeo} position={[HOLD.x0, 0, 0]} material={toon('#24185c', { side: THREE.DoubleSide })} />
+        <mesh geometry={frontGeo} position={[HOLD.x1, 0, 0]} material={toon('#24185c', { side: THREE.DoubleSide })} />
+        <mesh position={[cx, HOLD.floor + h / 2, HOLD_BACK_Z]} material={toon('#2b1a6e')}>
+          <planeGeometry args={[len, h]} />
         </mesh>
-      ))}
-      <Text
-        font={FONT_DISPLAY}
-        fontSize={0.36}
-        color={PAL.pink}
-        outlineWidth={0.02}
-        outlineColor="#ffffff"
-        position={[cx + 1.5, HOLD.floor + 1.75, HOLD_BACK_Z + 0.02]}
-        letterSpacing={-0.02}
-      >
-        CONTRE-SOIRÉE
-      </Text>
-      {/* néons au plafond */}
-      <group ref={neons}>
-        {[-0.9, 0, 0.9].map((z) => (
-          <mesh key={z} position={[cx, HOLD.ceil - 0.06, z]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.025, 0.025, len - 0.6, 8]} />
-            <meshBasicMaterial toneMapped={false} />
+        {/* bandes graphiques sur la paroi */}
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} position={[cx, HOLD.floor + 0.35 + i * 0.12, HOLD_BACK_Z + 0.01]}>
+            <planeGeometry args={[len, 0.04]} />
+            <meshBasicMaterial color={[PAL.pink, PAL.orange, PAL.yellow][i]} toneMapped={false} />
           </mesh>
         ))}
-      </group>
-      {/* tuyauterie de cale */}
-      {[0.1, 0.32].map((y, i) => (
-        <mesh
-          key={y}
-          position={[cx, HOLD.floor + 1.95 + y, HOLD_BACK_Z + 0.12]}
-          rotation={[0, 0, Math.PI / 2]}
-          material={toon(i ? PAL.orange : '#9aa0c8')}
+        <Text
+          font={FONT_DISPLAY}
+          fontSize={0.36}
+          color={PAL.pink}
+          outlineWidth={0.02}
+          outlineColor="#ffffff"
+          position={[cx + 1.5, HOLD.floor + 1.75, HOLD_BACK_Z + 0.02]}
+          letterSpacing={-0.02}
         >
-          <cylinderGeometry args={[0.045, 0.045, len - 0.3, 10]} />
-          <Ink w={0.012} />
+          CONTRE-SOIRÉE
+        </Text>
+        {/* néons au plafond */}
+        <group ref={neons}>
+          {[-0.9, 0, 0.9].map((z) => (
+            <mesh key={z} position={[cx, HOLD.ceil - 0.06, z]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.025, 0.025, len - 0.6, 8]} />
+              <meshBasicMaterial toneMapped={false} />
+            </mesh>
+          ))}
+        </group>
+        {/* tuyauterie de cale */}
+        {[0.1, 0.32].map((y, i) => (
+          <mesh
+            key={y}
+            position={[cx, HOLD.floor + 1.95 + y, HOLD_BACK_Z + 0.12]}
+            rotation={[0, 0, Math.PI / 2]}
+            material={toon(i ? PAL.orange : '#9aa0c8')}
+          >
+            <cylinderGeometry args={[0.045, 0.045, len - 0.3, 10]} />
+            <Ink w={0.012} />
+          </mesh>
+        ))}
+        {/* cabine DJ + enseigne néon */}
+        <group position={[HOLD_BOOTH.x, HOLD.floor + 0.05, 0]}>
+          <mesh position={[0, 0.42, 0]} material={toon('#0d0a24')}>
+            <boxGeometry args={[0.55, 0.84, 1.5]} />
+            <Ink w={0.02} color={PAL.pink} />
+          </mesh>
+          <Turntable position={[0, 0.85, 0.45]} rotation={[0, -Math.PI / 2, 0]} />
+          <Turntable position={[0, 0.85, -0.45]} rotation={[0, -Math.PI / 2, 0]} />
+          <Mixer position={[0, 0.85, 0]} rotation={[0, -Math.PI / 2, 0]} />
+          <Speaker size={0.8} position={[0.1, 0, 1.25]} rotation={[0, Math.PI / 2, 0]} />
+          <Speaker size={0.8} position={[0.1, 0, -1.25]} rotation={[0, Math.PI / 2, 0]} />
+        </group>
+        <Text
+          font={FONT_DISPLAY}
+          fontSize={0.3}
+          color="#ff2a4a"
+          outlineWidth={0.02}
+          outlineColor="#ffd0dc"
+          position={[HOLD.x0 + 0.03, HOLD.floor + 1.75, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+        >
+          POLYSONIC
+        </Text>
+        <mesh position={[cx, HOLD.ceil - 0.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[len - 1, 3]} />
+          <meshBasicMaterial ref={strobe} color="#ffffff" transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
-      ))}
-      {/* cabine DJ + enseigne néon */}
-      <group position={[HOLD_BOOTH.x, HOLD.floor + 0.05, 0]}>
-        <mesh position={[0, 0.42, 0]} material={toon('#0d0a24')}>
-          <boxGeometry args={[0.55, 0.84, 1.5]} />
-          <Ink w={0.02} color={PAL.pink} />
-        </mesh>
-        <Turntable position={[0, 0.85, 0.45]} rotation={[0, -Math.PI / 2, 0]} />
-        <Turntable position={[0, 0.85, -0.45]} rotation={[0, -Math.PI / 2, 0]} />
-        <Mixer position={[0, 0.85, 0]} rotation={[0, -Math.PI / 2, 0]} />
-        <Speaker size={0.8} position={[0.1, 0, 1.25]} rotation={[0, Math.PI / 2, 0]} />
-        <Speaker size={0.8} position={[0.1, 0, -1.25]} rotation={[0, Math.PI / 2, 0]} />
-      </group>
-      <Text
-        font={FONT_DISPLAY}
-        fontSize={0.3}
-        color="#ff2a4a"
-        outlineWidth={0.02}
-        outlineColor="#ffd0dc"
-        position={[HOLD.x0 + 0.03, HOLD.floor + 1.75, 0]}
-        rotation={[0, Math.PI / 2, 0]}
-      >
-        POLYSONIC
-      </Text>
-      <mesh position={[cx, HOLD.ceil - 0.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[len - 1, 3]} />
-        <meshBasicMaterial ref={strobe} color="#ffffff" transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
-      <pointLight ref={light} position={[cx, HOLD.ceil - 0.3, 0.4]} color="#ff3a6a" distance={8} decay={1.3} />
+      </Static>
     </group>
   )
 }

@@ -6,7 +6,9 @@ import { buildHullGeometry, uAt, deckOutline, deckTexture, halfBeamAt, sheerAt, 
 import { brushTexture, toon, toonGradient, PAL } from '../materials'
 import { Railing } from './Railing'
 import { Ink } from '../Ink'
+import { Static } from '../Static'
 import { HALF_LENGTH, HOLD } from './layout'
+import { roomOpen } from './roomOpen'
 import { useStore } from '../../state/store'
 
 import fontDisplayUrl from '../../assets/fonts/ArchivoBlack.woff?url'
@@ -76,6 +78,7 @@ export function Hull() {
   useFrame((_, dt) => {
     const target = useStore.getState().camMode === 'contre' ? 1 : 0
     cut.current += (target - cut.current) * Math.min(1, dt * 2.5)
+    roomOpen.contre = cut.current
     // la tranche avance depuis l'extérieur de la coque jusqu'à son axe
     localPlanes[0].constant = cut.current < 0.01 ? 99 : THREE.MathUtils.lerp(3.2, 0.3, cut.current)
     const m = hullRef.current.matrixWorld
@@ -127,39 +130,42 @@ export function Hull() {
       <mesh ref={hullRef} geometry={hullGeo} material={hullMat} castShadow receiveShadow>
         <Ink w={0.06} />
       </mesh>
-      <mesh geometry={deckGeo} material={deckMat} position={[0, HULL.deckY + 0.1, 0]} receiveShadow />
-      <mesh geometry={fender} material={toon(PAL.woodDark)}>
-        <Ink w={0.03} />
-      </mesh>
-      <Railing path={railPath} closed height={0.62} spacing={0.45} color={PAL.cream} />
-
-      {[-6.0, -5.0, -4.0, 2.2, 3.2, 4.2].map((x) => (
-        <Porthole key={x} x={x} side={-1} />
-      ))}
-      <group ref={starboardDetails}>
+      {/* tout ce qui ne bouge pas est fusionné (voir Static) */}
+      <Static>
+        <mesh geometry={deckGeo} material={deckMat} position={[0, HULL.deckY + 0.1, 0]} receiveShadow />
+        <mesh geometry={fender} material={toon(PAL.woodDark)}>
+          <Ink w={0.03} />
+        </mesh>
+        <Railing path={railPath} closed height={0.62} spacing={0.45} color={PAL.cream} />
         {[-6.0, -5.0, -4.0, 2.2, 3.2, 4.2].map((x) => (
-          <Porthole key={x} x={x} side={1} />
+          <Porthole key={x} x={x} side={-1} />
         ))}
+        {/* écubiers + ancres stylisées */}
+        {[1, -1].map((side) => (
+          <group key={side} position={[HALF_LENGTH - 2.4, 1.35, side * 1.5]} rotation={[0, side > 0 ? 0.6 : Math.PI - 0.6, 0]}>
+            <mesh material={toon(PAL.ink)}>
+              <torusGeometry args={[0.16, 0.05, 8, 16]} />
+            </mesh>
+            <group position={[0, -0.45, 0.04]}>
+              <mesh material={toon('#3b3f7a')}>
+                <cylinderGeometry args={[0.045, 0.045, 0.6, 8]} />
+              </mesh>
+              <mesh position={[0, -0.28, 0]} rotation={[0, 0, Math.PI]} material={toon('#3b3f7a')}>
+                <torusGeometry args={[0.22, 0.045, 8, 16, Math.PI]} />
+              </mesh>
+            </group>
+          </group>
+        ))}
+      </Static>
+      <group ref={starboardDetails}>
+        <Static>
+          {[-6.0, -5.0, -4.0, 2.2, 3.2, 4.2].map((x) => (
+            <Porthole key={x} x={x} side={1} />
+          ))}
+        </Static>
         <HullLettering side={1} />
       </group>
       <HullLettering side={-1} />
-
-      {/* écubiers + ancres stylisées */}
-      {[1, -1].map((side) => (
-        <group key={side} position={[HALF_LENGTH - 2.4, 1.35, side * 1.5]} rotation={[0, side > 0 ? 0.6 : Math.PI - 0.6, 0]}>
-          <mesh material={toon(PAL.ink)}>
-            <torusGeometry args={[0.16, 0.05, 8, 16]} />
-          </mesh>
-          <group position={[0, -0.45, 0.04]}>
-            <mesh material={toon('#3b3f7a')}>
-              <cylinderGeometry args={[0.045, 0.045, 0.6, 8]} />
-            </mesh>
-            <mesh position={[0, -0.28, 0]} rotation={[0, 0, Math.PI]} material={toon('#3b3f7a')}>
-              <torusGeometry args={[0.22, 0.045, 8, 16, Math.PI]} />
-            </mesh>
-          </group>
-        </group>
-      ))}
     </group>
   )
 }

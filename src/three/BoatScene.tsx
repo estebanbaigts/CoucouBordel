@@ -1,13 +1,14 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { Canvas } from '@react-three/fiber'
-import { AdaptiveDpr, PerformanceMonitor, Preload } from '@react-three/drei'
+import { Canvas, useThree } from '@react-three/fiber'
+import { PerformanceMonitor, Preload } from '@react-three/drei'
 import { OceanEnvironment } from './OceanEnvironment'
 import { BoatModel } from './BoatModel'
 import { CameraController } from './CameraController'
 import { BeatClock } from './BeatClock'
 import { useStore } from '../state/store'
 import { transitionEnv } from '../state/env'
+import { QUALITY, LOWER, forcedQuality, type Quality } from '../state/quality'
 
 function Ready() {
   useEffect(() => {
@@ -24,14 +25,44 @@ function EnvDirector() {
   return null
 }
 
+/** Densité de pixels maximale du palier, plafonnée à celle de l'écran. */
+const dprMaxFor = (q: Quality) => Math.min(QUALITY[q].dprMax, window.devicePixelRatio || 1)
+
+/**
+ * Régulateur de fluidité : la résolution s'ajuste en continu pour tenir 50-60 fps ;
+ * si elle est déjà au plus bas et que ça ne suffit pas, on descend d'un palier
+ * (moins de contours, pas d'ombres, mer et neige allégées…).
+ */
+function QualityGovernor() {
+  const setDpr = useThree((s) => s.setDpr)
+  const quality = useStore((s) => s.quality)
+  const locked = useMemo(() => forcedQuality() !== null, [])
+  const max = dprMaxFor(quality)
+  useEffect(() => setDpr(max), [max, setDpr])
+  return (
+    <PerformanceMonitor
+      factor={1}
+      step={0.2}
+      flipflops={8}
+      bounds={(refresh) => (refresh > 90 ? [55, 90] : [48, 60])}
+      onChange={({ factor }) => {
+        if (!locked) setDpr(1 + (max - 1) * factor)
+      }}
+      onDecline={({ factor }) => {
+        const st = useStore.getState()
+        if (!locked && factor <= 0.01 && st.quality !== 'low') st.setQuality(LOWER[st.quality])
+      }}
+    />
+  )
+}
+
 export function BoatScene() {
-  const setQuality = useStore((s) => s.setQuality)
-  const isMobile = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
+  const startDpr = useMemo(() => dprMaxFor(useStore.getState().quality), [])
   return (
     <Canvas
       className="scene"
       shadows
-      dpr={[1, isMobile ? 1.5 : 1.75]}
+      dpr={startDpr}
       camera={{ fov: 42, near: 0.1, far: 900, position: [40, 30, 40] }}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       onCreated={({ gl }) => {
@@ -41,8 +72,7 @@ export function BoatScene() {
       }}
       onPointerMissed={() => useStore.getState().setHovered(null)}
     >
-      <PerformanceMonitor onDecline={() => setQuality('low')} flipflops={2} />
-      <AdaptiveDpr pixelated={false} />
+      <QualityGovernor />
       <EnvDirector />
       <BeatClock />
       <Suspense fallback={null}>

@@ -9,6 +9,7 @@ import { useRig, type Rig } from './characters/rig'
 import { Soberland, JusteLeLove, Max, Anfybz, Galudgi } from './characters/models'
 import { animateCharacter } from './characters/CharacterAnimations'
 import { Hop, type Spot } from './characters/hop'
+import { Static } from './Static'
 import { ROOFTOP_BOOTH_SPOT } from './guests/StageActs'
 import { BOOTH, CABIN, DECK_TOP, FRONT, MAST, UPPER, WHEEL } from './boat/layout'
 import { PAL } from './materials'
@@ -162,7 +163,7 @@ function Actor({ member, index }: { member: CrewMember; index: number }) {
 
   const labelVisible = hovered || selected
   return (
-    <group ref={outer} position={P.pos} rotation={[0, P.rotY, 0]}>
+    <group ref={outer} position={P.pos} rotation={[0, P.rotY, 0]} userData={{ dynamic: true }}>
       <group
         ref={scaler}
         onPointerOver={(e) => {
@@ -180,7 +181,9 @@ function Actor({ member, index }: { member: CrewMember; index: number }) {
           st.select(member.id)
         }}
       >
-        <Model rig={rig} />
+        <Static>
+          <Model rig={rig} />
+        </Static>
         {/* zone de clic généreuse et invisible */}
         <mesh position={[0, P.height / 2, 0]}>
           <capsuleGeometry args={[0.5, P.height - 0.6, 4, 8]} />
