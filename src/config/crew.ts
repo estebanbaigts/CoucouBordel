@@ -40,7 +40,7 @@ export const CREW: CrewMember[] = [
   {
     id: 'soberland',
     name: 'SOBERLAND',
-    boatRole: 'La vigie — scrute l’horizon à la longue-vue',
+    boatRole: 'La vigie, qui scrute l’horizon à la longue-vue',
     behaviour: 'lookout',
     music: [],
     bio: '',
@@ -52,7 +52,7 @@ export const CREW: CrewMember[] = [
   {
     id: 'justelelove',
     name: 'JUSTE LE LOVE',
-    boatRole: 'Le cœur du dancefloor — ne s’arrête jamais de danser',
+    boatRole: 'Le cœur du dancefloor, qui ne s’arrête jamais de danser',
     behaviour: 'dance',
     music: [],
     bio: '',
@@ -64,7 +64,7 @@ export const CREW: CrewMember[] = [
   {
     id: 'max',
     name: 'MÄX',
-    boatRole: 'Le hype-man du rooftop — les deux pompons du bonnet font le tréma',
+    boatRole: 'Le hype-man du rooftop, avec les deux pompons du bonnet en guise de tréma',
     behaviour: 'dj',
     music: [],
     bio: '',
@@ -76,7 +76,7 @@ export const CREW: CrewMember[] = [
   {
     id: 'anfybz',
     name: 'ANFYBZ',
-    boatRole: 'L’amphibien du pont — fait sa ronde avec sa bouée',
+    boatRole: 'L’amphibien du pont, qui fait sa ronde avec sa bouée',
     behaviour: 'wander',
     music: [],
     bio: '',
@@ -88,7 +88,7 @@ export const CREW: CrewMember[] = [
   {
     id: 'galudgi',
     name: 'GALUDGI',
-    boatRole: 'Sur le toit — jongle avec les cadeaux',
+    boatRole: 'Sur le toit, jongle avec les cadeaux',
     behaviour: 'juggle',
     music: [],
     bio: '',

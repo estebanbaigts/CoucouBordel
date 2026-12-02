@@ -75,7 +75,7 @@ export function EventSection() {
         <article className="ev-card" key={e.id}>
           {e.poster && (
             <div className="ev-poster">
-              <img src={e.poster} alt={`Affiche — ${e.name} ${e.edition ?? ''}`} loading="lazy" />
+              <img src={e.poster} alt={`Affiche ${e.name} ${e.edition ?? ''}`} loading="lazy" />
             </div>
           )}
           <div className="ev-meta">
@@ -103,7 +103,7 @@ export function EventSection() {
             </a>
           ) : (
             <span className="btn-ghost disabled" title="Lien de billetterie à configurer dans src/config/events.ts">
-              Billetterie — lien à venir
+              Billetterie : lien à venir
             </span>
           )}
         </article>

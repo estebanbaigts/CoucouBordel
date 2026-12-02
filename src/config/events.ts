@@ -28,7 +28,7 @@ export const EVENTS: CBEvent[] = [
     edition: 'Winter Edition',
     presentedBy: 'La Grande Fête',
     date: 'Samedi 5 décembre',
-    hours: '18:00 — 04:00',
+    hours: '18:00 à 04:00',
     venue: 'Le Mazette',
     city: 'Paris',
     lineup: [

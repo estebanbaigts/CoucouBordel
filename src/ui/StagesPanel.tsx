@@ -93,7 +93,7 @@ export function StagesPanel() {
             </>
           ) : s.id === 'main' ? (
             <>
-              <h4>Line-up — clique pour faire monter sur scène</h4>
+              <h4>Line-up : clique pour faire monter sur scène</h4>
               <ol className="stage-lineup">
                 {s.acts.map((a, i) => (
                   <li key={a.id}>
@@ -118,7 +118,7 @@ export function StagesPanel() {
               st().setCamMode(ENTER[s.id])
             }}
           >
-            {s.id === 'flamant' ? 'Aller voir le flamant' : `Entrer — ${s.name}`}
+            {s.id === 'flamant' ? 'Aller voir le flamant' : `Entrer : ${s.name}`}
           </button>
         </article>
       ))}

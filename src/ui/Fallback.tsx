@@ -8,7 +8,7 @@ export function Fallback() {
   return (
     <main className="fallback">
       <Logo size="xl" />
-      <p className="fb-note">Ton navigateur ne peut pas afficher le bateau en 3D — voici l'essentiel à bord.</p>
+      <p className="fb-note">Ton navigateur ne peut pas afficher le bateau en 3D. Voici l'essentiel à bord.</p>
       <h2>The Crew</h2>
       <ul className="fb-crew">
         {CREW.map((c) => (
@@ -26,7 +26,7 @@ export function Fallback() {
               {e.name} {e.edition}
             </h3>
             <p>
-              {e.date} — {e.venue}, {e.city} {e.hours && `· ${e.hours}`}
+              {e.date} · {e.venue}, {e.city} {e.hours && `· ${e.hours}`}
             </p>
             <p>{e.lineup.join(' · ')}</p>
           </div>

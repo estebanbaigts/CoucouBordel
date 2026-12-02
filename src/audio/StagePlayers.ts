@@ -130,7 +130,7 @@ export class SoundCloudPlayer implements StagePlayer {
   ) {
     this.frame = document.createElement('iframe')
     this.frame.allow = 'autoplay'
-    this.frame.title = `SoundCloud — ${artist}`
+    this.frame.title = `SoundCloud : ${artist}`
     this.frame.className = 'sc-frame'
     this.frame.src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=false&visual=false&show_comments=false`
     document.body.appendChild(this.frame)
