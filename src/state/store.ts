@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { CrewId } from '../config/crew'
 import type { NowPlaying } from '../audio/dj/DJSet'
+import { ROOFTOP_GUEST, type StageId } from '../config/stages'
 
 export type Phase = 'loading' | 'intro' | 'explore' | 'final'
 export type CamMode = 'intro' | 'overview' | 'close' | 'top' | 'free' | 'focus' | 'final' | Room
@@ -34,6 +35,12 @@ type State = {
   /** morceau en cours du DJ set (null si rien ne joue) */
   nowPlaying: NowPlaying | null
   setNowPlaying: (n: NowPlaying | null) => void
+  /** qui mixe au rooftop : id d'un membre du crew ou d'un invité du rooftop */
+  rooftopDJ: string
+  setRooftopDJ: (id: string) => void
+  /** index de l'artiste en cours sur chaque scène (ordre du line-up) */
+  stageAct: Record<StageId, number>
+  setStageAct: (stage: StageId, index: number) => void
   setSceneReady: () => void
 
   setPhase: (p: Phase) => void
@@ -69,6 +76,10 @@ export const useStore = create<State>((set, get) => ({
   sceneReady: false,
   nowPlaying: null,
   setNowPlaying: (nowPlaying) => set({ nowPlaying }),
+  rooftopDJ: ROOFTOP_GUEST,
+  setRooftopDJ: (rooftopDJ) => set({ rooftopDJ }),
+  stageAct: { rooftop: 0, main: 0, contre: 0, flamant: 0 },
+  setStageAct: (stage, index) => set({ stageAct: { ...get().stageAct, [stage]: index } }),
   setSceneReady: () => set({ sceneReady: true }),
 
   setPhase: (phase) => set({ phase }),

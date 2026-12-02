@@ -33,6 +33,7 @@ export function InteractionManager() {
         for (const k in s.pokes) {
           if (s.pokes[k] === prev.pokes[k]) continue
           if (k === 'funnel') audio.horn()
+          else if (k === 'santa') audio.hohoho()
           else audio.blip(400 + Math.random() * 500)
         }
       }),

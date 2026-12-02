@@ -6,6 +6,8 @@
  * Les personnages 3D sont des mascottes originales : ils ne représentent PAS
  * l'apparence physique des DJs. Ajustez `look` une fois les références reçues.
  */
+import type { Style } from '../audio/dj/tracks'
+
 export type CrewId = 'soberland' | 'justelelove' | 'max' | 'anfybz' | 'galudgi'
 
 export type SocialLink = { label: string; url: string }
@@ -21,6 +23,13 @@ export type CrewMember = {
   music: string[]
   bio: string
   links: SocialLink[]
+  /**
+   * Playlist SoundCloud (URL publique) jouée quand ce membre mixe au rooftop.
+   * Vide = set généré dans `rooftopStyle`.
+   */
+  soundcloud: string
+  /** Style du set généré quand ce membre mixe au rooftop (un style différent par membre). */
+  rooftopStyle: Style
   /** Couleurs de la figurine. */
   look: { main: string; accent: string; skin: string }
 }
@@ -34,6 +43,8 @@ export const CREW: CrewMember[] = [
     music: [],
     bio: '',
     links: [],
+    soundcloud: '',
+    rooftopStyle: 'house',
     look: { main: '#ffd23f', accent: '#e8332a', skin: '#ffb38a' },
   },
   {
@@ -44,16 +55,20 @@ export const CREW: CrewMember[] = [
     music: [],
     bio: '',
     links: [],
+    soundcloud: '',
+    rooftopStyle: 'disco',
     look: { main: '#ff5fa8', accent: '#ffe7f1', skin: '#ff8fc0' },
   },
   {
     id: 'max',
     name: 'MÄX',
-    boatRole: 'Aux platines — les deux pompons du bonnet font le tréma',
+    boatRole: 'Le hype-man du rooftop — les deux pompons du bonnet font le tréma',
     behaviour: 'dj',
     music: [],
     bio: '',
     links: [],
+    soundcloud: '',
+    rooftopStyle: 'acid',
     look: { main: '#ff7a1a', accent: '#2346ff', skin: '#ffe2b8' },
   },
   {
@@ -64,6 +79,8 @@ export const CREW: CrewMember[] = [
     music: [],
     bio: '',
     links: [],
+    soundcloud: '',
+    rooftopStyle: 'afro',
     look: { main: '#36c46b', accent: '#ffd23f', skin: '#7fe3a0' },
   },
   {
@@ -74,6 +91,8 @@ export const CREW: CrewMember[] = [
     music: [],
     bio: '',
     links: [],
+    soundcloud: '',
+    rooftopStyle: 'trance',
     look: { main: '#2a4bff', accent: '#e8332a', skin: '#4f7bff' },
   },
 ]

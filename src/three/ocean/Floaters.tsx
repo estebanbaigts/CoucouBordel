@@ -11,6 +11,7 @@ import { sincePoke, useStore } from '../../state/store'
 import { tubeAlong } from '../boat/geometry'
 import { boatRef } from '../BoatModel'
 import { BOW_TIP, HALF_LENGTH } from '../boat/layout'
+import { FlamantHosts } from '../guests/StageActs'
 
 type Kind = 'buoy' | 'gift' | 'duck' | 'ring' | 'ball'
 
@@ -191,6 +192,8 @@ function Flamingo() {
               </mesh>
             ))}
           </group>
+          {/* les invités sans scène profitent de la balade */}
+          <FlamantHosts />
           <mesh position={[-0.75, 0.45, 0]} rotation={[0, 0, 0.9]} material={toon(PAL.pink)}>
             <coneGeometry args={[0.3, 0.6, 12]} />
             <Ink w={0.03} />

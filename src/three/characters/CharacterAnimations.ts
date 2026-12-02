@@ -1,5 +1,6 @@
 import type { Rig } from './rig'
 import type { CrewMember } from '../../config/crew'
+import type { Role } from '../../config/stages'
 
 export type AnimCtx = {
   t: number
@@ -58,7 +59,10 @@ function breathe(rig: Rig, c: AnimCtx, k = 1) {
   b.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s))
 }
 
-const behaviours: Record<CrewMember['behaviour'], (rig: Rig, c: AnimCtx) => void> = {
+/** Comportement d'un personnage : celui du crew ou un rôle de scène (invités, crew aux platines). */
+export type Behaviour = CrewMember['behaviour'] | Role
+
+const behaviours: Record<Behaviour, (rig: Rig, c: AnimCtx) => void> = {
   /** SOBERLAND : balaye l'horizon à la longue-vue, de temps en temps baisse la vue et salue. */
   lookout(rig, c) {
     breathe(rig, c)
@@ -183,10 +187,101 @@ const behaviours: Record<CrewMember['behaviour'], (rig: Rig, c: AnimCtx) => void
     rig.head.current!.rotation.x = -0.25 - (top - 1.2) * 0.3
     rig.root.current!.position.y = Math.abs(S(c.t * speed * 3 * PI)) * 0.03
   },
+
+  /** Batterie : assis, les deux bras frappent en alternance. */
+  drums(rig, c) {
+    const hitL = Math.max(0, S(c.bt * PI * 2))
+    const hitR = Math.max(0, S(c.bt * PI * 2 + PI))
+    rig.armL.current!.rotation.x = -1.1 + hitL * 0.7
+    rig.armR.current!.rotation.x = -1.1 + hitR * 0.7
+    raise(rig, 0.45, 0.45)
+    rig.head.current!.rotation.x = 0.12 + c.pulse * 0.25
+    rig.body.current!.rotation.x = 0.1
+    rig.legR.current!.rotation.x = -0.4 - c.pulse * 0.4
+    rig.legL.current!.rotation.x = -0.6
+  },
+
+  /** Guitare : main droite qui gratte en croches, main gauche sur le manche. */
+  guitar(rig, c) {
+    breathe(rig, c)
+    rig.armR.current!.rotation.x = -0.7 + S(c.bt * PI * 4) * 0.35
+    rig.armR.current!.rotation.z = 0.3
+    rig.armL.current!.rotation.x = -1.2
+    rig.armL.current!.rotation.z = -0.9
+    rig.body.current!.rotation.z = S(c.bt * PI * 0.5) * 0.1
+    rig.head.current!.rotation.x = S(c.bt * PI * 2) * 0.15
+    rig.legR.current!.rotation.x = -Math.max(0, S(c.bt * PI)) * 0.3
+  },
+
+  /** Basse : plus posé, le corps balance sur les temps. */
+  bass(rig, c) {
+    breathe(rig, c)
+    rig.armR.current!.rotation.x = -0.6 + S(c.bt * PI * 2) * 0.25
+    rig.armR.current!.rotation.z = 0.25
+    rig.armL.current!.rotation.x = -1.3
+    rig.armL.current!.rotation.z = -1.0
+    rig.root.current!.rotation.z = S(c.bt * PI) * 0.08
+    rig.head.current!.rotation.x = 0.1 + c.pulse * 0.2
+  },
+
+  /** Claviers : mains qui rebondissent sur le clavier, tête qui suit. */
+  keys(rig, c) {
+    breathe(rig, c, 0.5)
+    rig.armL.current!.rotation.x = -1.25 + Math.max(0, S(c.bt * PI * 2)) * 0.25
+    rig.armR.current!.rotation.x = -1.25 + Math.max(0, S(c.bt * PI * 2 + 2)) * 0.25
+    raise(rig, 0.25, 0.25)
+    rig.body.current!.rotation.x = 0.15
+    rig.head.current!.rotation.z = S(c.bt * PI * 0.5) * 0.2
+    rig.head.current!.rotation.x = 0.15 + c.pulse * 0.15
+  },
+
+  /** Saxophone : bras levés vers la bouche, le corps part en arrière sur les phrases. */
+  sax(rig, c) {
+    breathe(rig, c)
+    rig.armL.current!.rotation.x = -1.6
+    rig.armR.current!.rotation.x = -1.3
+    raise(rig, 0.35, 0.2)
+    const phrase = (c.bt % 8) / 8
+    rig.body.current!.rotation.x = -0.25 * S(phrase * PI)
+    rig.root.current!.rotation.z = S(c.bt * PI * 0.5) * 0.08
+    rig.legL.current!.rotation.x = -Math.max(0, S(c.bt * PI)) * 0.25
+  },
+
+  /** Percussions : frappes rapides en doubles-croches. */
+  perc(rig, c) {
+    rig.armL.current!.rotation.x = -0.9 + Math.max(0, S(c.bt * PI * 4)) * 0.6
+    rig.armR.current!.rotation.x = -0.9 + Math.max(0, S(c.bt * PI * 4 + PI * 0.7)) * 0.6
+    raise(rig, 0.4, 0.4)
+    rig.root.current!.position.y = Math.abs(S(c.bt * PI)) * 0.05
+    rig.head.current!.rotation.x = c.pulse * 0.25
+  },
+
+  /** Barbecue : retourne les saucisses à la spatule, salue de temps en temps. */
+  chef(rig, c) {
+    breathe(rig, c)
+    const flip = (c.t * 0.6) % 1
+    rig.armR.current!.rotation.x = -0.9 - (flip < 0.15 ? S((flip / 0.15) * PI) * 1.2 : 0)
+    rig.armR.current!.rotation.z = 0.2
+    const wave = S(c.t * 0.3) > 0.85 ? 1 : 0
+    rig.armL.current!.rotation.z = -(0.3 + wave * (2.3 + S(c.t * 11) * 0.3))
+    rig.head.current!.rotation.x = 0.2 - wave * 0.25
+    rig.root.current!.rotation.z = S(c.bt * PI) * 0.05
+  },
+
+  /** Animateur·rice : parle avec les mains et danse sur place. */
+  host(rig, c) {
+    breathe(rig, c)
+    rig.root.current!.position.y = Math.abs(S(c.bt * PI)) * 0.06
+    raise(rig, 0.6 + S(c.t * 2.1) * 0.5, 1.0 + S(c.t * 1.7 + 1) * 0.8)
+    rig.armL.current!.rotation.x = -0.6 + S(c.t * 2.5) * 0.4
+    rig.armR.current!.rotation.x = -0.8 + S(c.t * 3.1) * 0.4
+    rig.head.current!.rotation.y = S(c.t * 0.9) * 0.4
+    rig.head.current!.rotation.z = S(c.bt * PI) * 0.1
+  },
 }
 
 /** Applique le comportement + réactions (survol, clic). */
-export function animateCharacter(rig: Rig, behaviour: CrewMember['behaviour'], c: AnimCtx) {
+export function animateCharacter(rig: Rig, behaviour: Behaviour, c: AnimCtx) {
   if (!rig.root.current || !rig.body.current || !rig.armL.current) return
   reset(rig)
   behaviours[behaviour](rig, c)

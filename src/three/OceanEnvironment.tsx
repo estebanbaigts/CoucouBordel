@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Ocean } from './ocean/Ocean'
 import { Floaters, Fish, Splashes, FlyingVinyls, SkyStars, Clouds } from './ocean/Floaters'
 import { Sky } from './Sky'
+import { Santa } from './guests/Santa'
 import { env } from '../state/env'
 import { beat } from '../state/beat'
 import { useStore } from '../state/store'
@@ -63,6 +64,7 @@ export function OceanEnvironment() {
       <Splashes />
       <FlyingVinyls />
       <SkyStars />
+      <Santa />
     </>
   )
 }

@@ -134,6 +134,34 @@ class AudioManager {
     }
   }
 
+  /** « Ho ho ho » du Père Noël : trois syllabes de voix grave filtrée en « o ». */
+  hohoho() {
+    const ctx = this.ensure()
+    const t0 = ctx.currentTime
+    ;[0, 0.32, 0.64].forEach((d, i) => {
+      const t = t0 + d
+      const o = ctx.createOscillator()
+      o.type = 'sawtooth'
+      o.frequency.setValueAtTime(i === 2 ? 98 : 110, t)
+      o.frequency.exponentialRampToValueAtTime(i === 2 ? 82 : 92, t + 0.25)
+      const g = ctx.createGain()
+      g.gain.value = 0
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(0.35, t + 0.03)
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.28)
+      for (const f of [450, 800]) {
+        const bp = ctx.createBiquadFilter()
+        bp.type = 'bandpass'
+        bp.frequency.value = f
+        bp.Q.value = 6
+        o.connect(bp).connect(g)
+      }
+      g.connect(ctx.destination)
+      o.start(t)
+      o.stop(t + 0.3)
+    })
+  }
+
   /** Petit « pop » d'interaction. */
   blip(freq = 660) {
     const ctx = this.ensure()

@@ -8,6 +8,8 @@ import { beat } from '../state/beat'
 import { useRig, type Rig } from './characters/rig'
 import { Soberland, JusteLeLove, Max, Anfybz, Galudgi } from './characters/models'
 import { animateCharacter } from './characters/CharacterAnimations'
+import { Hop, type Spot } from './characters/hop'
+import { ROOFTOP_BOOTH_SPOT } from './guests/StageActs'
 import { BOOTH, CABIN, DECK_TOP, FRONT, MAST, UPPER, WHEEL } from './boat/layout'
 import { PAL } from './materials'
 
@@ -22,10 +24,11 @@ const MODELS: Record<CrewId, (p: { rig: Rig }) => JSX.Element> = {
   galudgi: Galudgi,
 }
 
-const PLACEMENT: Record<CrewId, { pos: [number, number, number]; rotY: number; height: number }> = {
+const PLACEMENT: Record<CrewId, Spot & { height: number }> = {
   soberland: { pos: [MAST.x, MAST.nestY + 0.02, 0], rotY: 0.5, height: 1.45 },
   justelelove: { pos: [FRONT.dance, DECK_TOP, 0], rotY: Math.PI / 2 - 0.4, height: 1.5 },
-  max: { pos: [BOOTH.x - 0.75, UPPER.top, 0], rotY: Math.PI / 2, height: 1.75 },
+  // MÄX danse à côté de la cabine du rooftop tant qu'il n'est pas aux platines
+  max: { pos: [BOOTH.x - 1.9, UPPER.top, -1.3], rotY: Math.PI / 2, height: 1.75 },
   anfybz: { pos: [0, DECK_TOP, 0], rotY: 0, height: 1.3 },
   galudgi: { pos: [WHEEL.x0 + 1.6, WHEEL.roofTop - 0.05, 0.35], rotY: 0.9, height: 1.6 },
 }
@@ -59,6 +62,7 @@ function Actor({ member, index }: { member: CrewMember; index: number }) {
   const scaler = useRef<THREE.Group>(null!)
   const ring = useRef<THREE.Mesh>(null!)
   const Model = MODELS[member.id]
+  const hop = useMemo(() => new Hop(1.6), [])
   const hoverId = `crew:${member.id}`
   const hovered = useStore((s) => s.hovered === hoverId)
   const selected = useStore((s) => s.selected === member.id)
@@ -99,8 +103,15 @@ function Actor({ member, index }: { member: CrewMember; index: number }) {
     m.hover += ((st.hovered === hoverId ? 1 : 0) - m.hover) * Math.min(1, dt * 10)
     m.focus += ((st.selected === member.id ? 1 : 0) - m.focus) * Math.min(1, dt * 3)
 
+    // passage de relais au rooftop : saut vers les platines, ou retour à sa place
+    const atBooth = st.rooftopDJ === member.id
+    const home: Spot =
+      member.behaviour === 'wander' ? { pos: WANDER.getPointAt(m.u).toArray() as Spot['pos'], rotY: outer.current.rotation.y } : P
+    hop.retarget(atBooth ? 'booth' : 'home', atBooth ? ROOFTOP_BOOTH_SPOT : home, outer.current, t)
+    const hopping = hop.apply(outer.current, t)
+
     // déplacement d'ANFYBZ
-    if (member.behaviour === 'wander') {
+    if (member.behaviour === 'wander' && !atBooth && hopping < 0) {
       const paused = t < m.pauseUntil || st.selected === member.id
       if (!paused && t > m.nextPause) {
         m.pauseUntil = t + 2.8
@@ -125,13 +136,14 @@ function Actor({ member, index }: { member: CrewMember; index: number }) {
       outer.current.rotation.y = cur + d * Math.min(1, dt * 6)
     }
 
-    animateCharacter(rig, member.behaviour, {
+    const behaviour = atBooth ? 'dj' : member.behaviour === 'dj' ? 'dance' : member.behaviour
+    animateCharacter(rig, behaviour, {
       t: t + index * 3.1,
       bt: beat.t,
       pulse: beat.pulse,
       energy: beat.energy,
       hover: m.hover,
-      special: t - m.specialAt,
+      special: hopping >= 0 ? hopping * 1.5 : t - m.specialAt,
       dj: st.djActive,
       pointer: state.pointer,
       walk: m.walk,

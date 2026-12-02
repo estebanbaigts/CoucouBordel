@@ -8,6 +8,8 @@ import { Hold } from './boat/Hold'
 import { Decorations } from './boat/Decorations'
 import { DJBooth } from './DJBooth'
 import { DJCharacters } from './DJCharacters'
+import { MainStageActs, ContreActs, RooftopGuest } from './guests/StageActs'
+import { Elves } from './guests/Elves'
 import { waveHeight } from './ocean/waves'
 import { HALF_LENGTH } from './boat/layout'
 import { useStore } from '../state/store'
@@ -43,6 +45,10 @@ export function BoatModel() {
       <Decorations />
       <DJBooth />
       <DJCharacters />
+      <MainStageActs />
+      <ContreActs />
+      <RooftopGuest />
+      <Elves />
     </group>
   )
 }
