@@ -172,7 +172,13 @@ export function CameraController() {
         t.active = false
       } else {
         // suivi : la caméra se déplace avec le personnage, l'orbite reste libre
-        if (Number.isNaN(lastFocus.current.x)) lastFocus.current.copy(shot.target)
+        if (Number.isNaN(lastFocus.current.x)) {
+          // fin de transition : on pose d'abord la caméra sur son plan (la transition a pu
+          // se terminer avant d'être appliquée : mouvement réduit, machine lente)
+          camera.position.copy(shot.pos)
+          c.target.copy(shot.target)
+          lastFocus.current.copy(shot.target)
+        }
         tmp.a.copy(shot.target).sub(lastFocus.current)
         camera.position.add(tmp.a)
         c.target.add(tmp.a)

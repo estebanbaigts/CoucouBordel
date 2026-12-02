@@ -120,24 +120,36 @@ const behaviours: Record<Behaviour, (rig: Rig, c: AnimCtx) => void> = {
     prop.rotation.x = S(c.t * 7) * 0.25
   },
 
-  /** MÄX : hoche la tête, une main sur le casque, l'autre scratche. */
+  /**
+   * Aux platines (crew et invités) : penché sur la table, les deux mains travaillent
+   * (scratch à gauche, crossfader à droite), la tête suit le kick ; de temps en temps
+   * une main au casque, et les bras en l'air sur les drops.
+   */
   dj(rig, c) {
     breathe(rig, c, 0.5)
-    const e = c.dj ? 1 : 0.4
-    rig.head.current!.rotation.x = 0.18 + c.pulse * 0.3 * e
-    rig.body.current!.rotation.x = 0.08 + c.pulse * 0.08 * e
-    rig.body.current!.rotation.y = S((c.bt * PI) / 2) * 0.12
+    const e = c.dj ? 1 : 0.45
+    rig.head.current!.rotation.x = 0.2 + c.pulse * 0.35 * e
+    rig.body.current!.rotation.x = 0.18 + c.pulse * 0.1 * e
+    rig.body.current!.rotation.y = S((c.bt * PI) / 2) * 0.15
+    rig.root.current!.position.y = Math.abs(S(c.bt * PI)) * 0.04 * e
     const handsUp = c.dj && (Math.floor(c.bt / 4) % 8 === 7 || c.sinceDrop < 8)
     if (handsUp) {
       raise(rig, 2.7 + S(c.bt * PI * 2) * 0.2, 2.7 - S(c.bt * PI * 2) * 0.2)
       rig.root.current!.position.y = Math.abs(S(c.bt * PI)) * 0.2
     } else {
-      const armR = rig.armR.current!
-      armR.rotation.z = 2.25
-      armR.rotation.x = -0.35
+      // main gauche : scratch sur la platine (va-et-vient rapide)
       const armL = rig.armL.current!
-      armL.rotation.x = -1.25 + S(c.t * (c.dj ? 14 : 4)) * 0.12
-      armL.rotation.z = -0.25 + S(c.t * (c.dj ? 7 : 2)) * 0.12
+      armL.rotation.x = -1.35 + S(c.t * (c.dj ? 13 : 4)) * 0.18
+      armL.rotation.z = -0.35 + S(c.t * (c.dj ? 6.5 : 2)) * 0.15
+      // main droite : crossfader, ou au casque une mesure sur quatre
+      const armR = rig.armR.current!
+      if (Math.floor(c.bt / 4) % 4 === 3) {
+        armR.rotation.z = 2.3
+        armR.rotation.x = -0.3
+      } else {
+        armR.rotation.x = -1.3 + Math.max(0, S(c.bt * PI)) * 0.2
+        armR.rotation.z = 0.15 + S(c.bt * PI * 0.5) * 0.25
+      }
     }
     rig.legL.current!.rotation.x = c.dj ? Math.max(0, S(c.bt * PI)) * 0.3 : 0
   },

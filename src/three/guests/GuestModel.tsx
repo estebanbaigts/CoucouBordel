@@ -88,6 +88,25 @@ function Hat({ type, color, accent }: { type: NonNullable<Member['hat']>; color:
   )
 }
 
+/** Casque de DJ : arceau + deux écouteurs. */
+function Headphones({ width, y, color }: { width: number; y: number; color: string }) {
+  return (
+    <group position={[0, y, 0]}>
+      <mesh position={[0, 0.06, 0]} material={toon(PAL.ink)}>
+        <torusGeometry args={[width, 0.03, 8, 24, Math.PI]} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * width, 0, 0]} rotation={[0, 0, (s * Math.PI) / 2]}>
+          <mesh material={toon(color)}>
+            <cylinderGeometry args={[0.11, 0.11, 0.08, 18]} />
+            <Ink w={0.012} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
 /** Accessoire tenu en main selon le rôle. */
 function HeldProp({ role, accent }: { role: Member['role']; accent: string }) {
   if (role === 'guitar' || role === 'bass') {
@@ -186,6 +205,10 @@ export function GuestModel({ rig, member, role }: { rig: Rig; member: Member; ro
           <Smile r={0.06} position={[0, -0.09, blob ? 0.42 : member.shape === 'box' ? 0.23 : d.head * 0.92]} />
           <Cheek position={[-0.18, -0.05, blob ? 0.38 : 0.2]} rotation={[0, -0.4, 0]} />
           <Cheek position={[0.18, -0.05, blob ? 0.38 : 0.2]} rotation={[0, 0.4, 0]} />
+          {/* casque de DJ quand il ou elle mixe */}
+          {role === 'dj' && (
+            <Headphones width={blob ? 0.52 : member.shape === 'box' ? 0.31 : d.head + 0.04} y={blob ? 0.05 : 0.02} color={accent} />
+          )}
           {member.hat && (
             <group position={[0, blob ? 0.28 : member.shape === 'box' ? 0.2 : d.head * 0.72, 0]}>
               <Hat type={member.hat} color={accent} accent={main} />

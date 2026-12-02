@@ -115,7 +115,8 @@ export class DJSet {
 
   /** Passe au morceau suivant (transition rapide au début de la mesure suivante). */
   skip() {
-    if (!this.transition) this.skipRequested = true
+    // pendant une transition, la demande est gardée et appliquée juste après
+    this.skipRequested = true
   }
 
   /** Temps musical écoulé, en temps (beats). */
