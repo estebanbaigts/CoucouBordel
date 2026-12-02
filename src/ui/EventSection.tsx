@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { enter } from './anim'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { EVENTS } from '../config/events'
 import { useStore } from '../state/store'
@@ -18,7 +19,7 @@ export function EventSection() {
   useEffect(() => {
     const scroller = root.current
     const ctx = gsap.context(() => {
-      gsap.from(scroller, { xPercent: 105, duration: 0.8, ease: 'power3.out' })
+      enter(scroller, { xPercent: 105 }, { duration: 0.8, ease: 'power3.out' })
       gsap.from('.ev-title span', { yPercent: 120, rotate: 8, stagger: 0.04, duration: 0.6, ease: 'back.out(2)', delay: 0.3 })
       gsap.utils.toArray<HTMLElement>('.ev-card').forEach((card) => {
         const img = card.querySelector('.ev-poster img')

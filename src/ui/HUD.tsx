@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
+import { enter } from './anim'
 import { useStore, roomOf, type CamMode, type TimeOfDay } from '../state/store'
 import type { StageId } from '../config/stages'
 import { currentArtist } from './StagesPanel'
@@ -47,8 +48,8 @@ export function HUD() {
   useEffect(() => {
     const ctx = gsap.context(() => {
       if (useStore.getState().reducedMotion) return
-      gsap.from('.hud-top > *', { y: -40, opacity: 0, stagger: 0.08, duration: 0.7, ease: 'back.out(2)' })
-      gsap.from('.hud-bottom > *', { y: 40, opacity: 0, stagger: 0.08, duration: 0.7, ease: 'back.out(2)', delay: 0.2 })
+      enter('.hud-top > *', { y: -40, opacity: 0 }, { stagger: 0.08, duration: 0.7, ease: 'back.out(2)' })
+      enter('.hud-bottom > *', { y: 40, opacity: 0 }, { stagger: 0.08, duration: 0.7, ease: 'back.out(2)', delay: 0.2 })
     }, root)
     const t = setTimeout(() => setHint(false), 7000)
     return () => {

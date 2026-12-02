@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { enter } from './anim'
 import { CREW, crewById } from '../config/crew'
 import { useStore } from '../state/store'
 
@@ -13,7 +14,7 @@ export function CrewPanel() {
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      gsap.from('.crew-pick', { x: -60, opacity: 0, rotate: -8, stagger: 0.06, duration: 0.6, ease: 'back.out(2)' })
+      enter('.crew-pick', { x: -60, opacity: 0, rotate: -8 }, { stagger: 0.06, duration: 0.6, ease: 'back.out(2)' })
     }, list)
     return () => ctx.revert()
   }, [])
@@ -23,8 +24,13 @@ export function CrewPanel() {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline()
       tl.fromTo(card.current, { x: 80, rotate: 6, opacity: 0 }, { x: 0, rotate: -1.5, opacity: 1, duration: 0.7, ease: 'back.out(1.8)' })
-      tl.from('.card-name .word > span', { yPercent: 110, stagger: 0.03, duration: 0.5, ease: 'back.out(2)' }, '-=0.4')
-      tl.from('.card-row', { y: 16, opacity: 0, stagger: 0.07, duration: 0.4 }, '-=0.3')
+      tl.fromTo('.card-name .word > span', { yPercent: 110 }, { yPercent: 0, stagger: 0.03, duration: 0.5, ease: 'back.out(2)' }, '-=0.4')
+      tl.fromTo(
+        '.card-row',
+        { y: 16, opacity: 0 },
+        { y: 0, opacity: 1, stagger: 0.07, duration: 0.4, clearProps: 'transform,opacity' },
+        '-=0.3',
+      )
     }, card)
     return () => ctx.revert()
   }, [selected])

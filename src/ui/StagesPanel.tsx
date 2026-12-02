@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { enter } from './anim'
 import { STAGES, stageById, ROOFTOP_GUEST, type StageId } from '../config/stages'
 import { CREW } from '../config/crew'
 import { useStore, type CamMode } from '../state/store'
@@ -59,8 +60,8 @@ export function StagesPanel() {
   useEffect(() => {
     const ctx = gsap.context(() => {
       if (st().reducedMotion) return
-      gsap.from(root.current, { xPercent: 105, duration: 0.7, ease: 'power3.out' })
-      gsap.from('.stage-card', { y: 30, opacity: 0, stagger: 0.08, duration: 0.5, ease: 'back.out(1.8)', delay: 0.2 })
+      enter(root.current, { xPercent: 105 }, { duration: 0.7, ease: 'power3.out' })
+      enter('.stage-card', { y: 30, opacity: 0 }, { stagger: 0.08, duration: 0.5, ease: 'back.out(1.8)', delay: 0.2 })
     }, root)
     return () => ctx.revert()
   }, [st])

@@ -343,7 +343,8 @@ button {
   z-index: 10;
   pointer-events: none;
 }
-.hud > * > *,
+/* le HUD laisse passer les clics vers la scène, sauf ses zones interactives
+   (qui déclarent pointer-events: auto ; leurs boutons en héritent) */
 .hud-top,
 .hud-bottom {
   pointer-events: none;
