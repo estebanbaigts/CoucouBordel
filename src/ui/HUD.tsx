@@ -101,11 +101,13 @@ export function HUD() {
           </button>
           {SITE.instagram ? (
             <a href={SITE.instagram} target="_blank" rel="noreferrer">
-              Instagram ↗
+              <span className="label-long">Instagram ↗</span>
+              <span className="label-short">Insta ↗</span>
             </a>
           ) : (
             <button className="disabled" title="Lien Instagram à configurer dans src/config/site.ts" aria-disabled>
-              Instagram
+              <span className="label-long">Instagram</span>
+              <span className="label-short">Insta</span>
             </button>
           )}
         </nav>

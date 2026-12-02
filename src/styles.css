@@ -315,6 +315,9 @@ button {
 .on {
   background: var(--yellow) !important;
 }
+.label-short {
+  display: none;
+}
 .disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -725,6 +728,7 @@ button {
   text-overflow: ellipsis;
 }
 .room-banner button {
+  white-space: nowrap;
   border: 2px solid var(--ink);
   background: var(--cream);
   border-radius: 999px;
@@ -1155,6 +1159,33 @@ button {
 
 /* ———————————— MOBILE ———————————— */
 @media (max-width: 760px) {
+  /* les 5 onglets tiennent sur une ligne */
+  .hud-nav {
+    gap: 4px;
+  }
+  .hud-nav {
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
+  .hud-nav > * {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-stretch: 100%;
+    font-size: 10px !important;
+    letter-spacing: 0;
+    padding: 8px 4px !important;
+    white-space: nowrap;
+  }
+  .label-long {
+    display: none;
+  }
+  .label-short {
+    display: inline;
+  }
+  /* la fiche du crew remonte : tout son contenu est accessible */
+  .crew-card {
+    max-height: calc(100dvh - 300px);
+  }
   .hud-top {
     flex-direction: column;
     align-items: stretch;
@@ -1229,7 +1260,6 @@ button {
   .crew-card {
     top: auto;
     bottom: 168px;
-    max-height: 46vh;
     overflow-y: auto;
     padding: 16px;
     transform: none;
@@ -1256,5 +1286,23 @@ button {
   }
   .grain {
     animation: none;
+  }
+}
+
+/* écrans tactiles : des cibles assez grandes pour un doigt */
+@media (pointer: coarse) {
+  .hud-nav > *,
+  .chip-group button,
+  .crew-pick,
+  .room-banner button,
+  .np-skip,
+  .card-close {
+    min-height: 38px;
+  }
+  .card-close {
+    min-width: 38px;
+  }
+  .chip-group button {
+    padding: 8px 13px;
   }
 }

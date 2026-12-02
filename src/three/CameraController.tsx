@@ -11,6 +11,15 @@ import { BOOTH, CABIN, DECK_TOP, HALF_LENGTH, HOLD, UPPER } from './boat/layout'
 type Shot = { pos: THREE.Vector3; target: THREE.Vector3 }
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
+/**
+ * En portrait (téléphone), une salle de 10 m ne tient pas en largeur : on cadre la scène
+ * et le public plutôt que la salle entière.
+ */
+const PORTRAIT: Partial<Record<CamMode, Shot>> = {
+  main: { pos: v(CABIN.x0 + 4.6, DECK_TOP + 2.2, 7.0), target: v(CABIN.x0 + 2.6, DECK_TOP + 0.9, -0.3) },
+  contre: { pos: v(HOLD.x0 + 4.4, 0.55, 6.2), target: v(HOLD.x0 + 2.6, HOLD.floor + 1.1, -0.5) },
+}
+
 const PRESETS: Partial<Record<CamMode, Shot>> = {
   overview: { pos: v(22, 10.5, 22), target: v(0, 2.8, 0) },
   close: { pos: v(12, 6, 9.5), target: v(1.5, 3.2, 0) },
@@ -77,8 +86,9 @@ export function CameraController() {
     }
     const p = PRESETS[mode]
     if (!p) return false
-    out.pos.copy(p.pos)
-    out.target.copy(p.target)
+    const pp = portrait ? (PORTRAIT[mode] ?? p) : p
+    out.pos.copy(pp.pos)
+    out.target.copy(pp.target)
     if (portrait && mode !== 'top') out.pos.sub(out.target).multiplyScalar(1.45).add(out.target)
     if (portrait && mode === 'top') out.pos.y *= 1.4
     return true
