@@ -2,7 +2,9 @@
  * COUCOU BORDEL CREW — données configurables.
  *
  * ⚠️ Aucune biographie, aucun genre musical et aucun réseau social n'a été inventé.
- * Remplissez `music`, `bio` et `links` avec les infos validées par chaque membre.
+ * Remplissez `music`, `bio`, `links` et `soundcloud` avec les infos validées par chaque membre.
+ * `rooftopStyle` est le style du set généré quand le membre mixe au rooftop sans lien SoundCloud :
+ * c'est un réglage du site, pas une description de sa musique.
  * Les personnages 3D sont des mascottes originales : ils ne représentent PAS
  * l'apparence physique des DJs. Ajustez `look` une fois les références reçues.
  */
