@@ -5,6 +5,7 @@ import { Ocean } from './ocean/Ocean'
 import { Floaters, Fish, Splashes, FlyingVinyls, SkyStars, Clouds } from './ocean/Floaters'
 import { Sky } from './Sky'
 import { Santa } from './guests/Santa'
+import { Snowfall } from './Snow'
 import { env } from '../state/env'
 import { beat } from '../state/beat'
 import { useStore } from '../state/store'
@@ -65,6 +66,7 @@ export function OceanEnvironment() {
       <FlyingVinyls />
       <SkyStars />
       <Santa />
+      <Snowfall />
     </>
   )
 }

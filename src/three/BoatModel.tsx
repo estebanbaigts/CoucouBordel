@@ -10,6 +10,7 @@ import { DJBooth } from './DJBooth'
 import { DJCharacters } from './DJCharacters'
 import { MainStageActs, ContreActs, RooftopGuest } from './guests/StageActs'
 import { Elves } from './guests/Elves'
+import { BoatSnow } from './Snow'
 import { waveHeight } from './ocean/waves'
 import { HALF_LENGTH } from './boat/layout'
 import { useStore } from '../state/store'
@@ -49,6 +50,7 @@ export function BoatModel() {
       <ContreActs />
       <RooftopGuest />
       <Elves />
+      <BoatSnow />
     </group>
   )
 }

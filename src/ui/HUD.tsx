@@ -70,6 +70,7 @@ export function HUD() {
   const objectHint: Record<string, string> = {
     booth: 'Lancer / couper la cabine DJ',
     santa: 'Le Père Noël : clique pour un looping',
+    snowman: 'Le bonhomme de neige',
     disco: 'Boule à facettes : jour ↔ nuit',
     funnel: 'Corne de brume',
     tree: 'Secouer le sapin',
