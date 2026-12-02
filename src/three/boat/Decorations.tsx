@@ -5,7 +5,7 @@ import { RoundedBox } from '@react-three/drei'
 import { toon, PAL } from '../materials'
 import { Ink } from '../Ink'
 import { catenary, tubeAlong } from './geometry'
-import { DECK_TOP, MAST, UPPER, WHEEL } from './layout'
+import { BOW_TIP, DECK_TOP, FRONT, MAST, STERN, UPPER, WHEEL } from './layout'
 import { env } from '../../state/env'
 import { beat } from '../../state/beat'
 import { sincePoke, useStore } from '../../state/store'
@@ -15,14 +15,17 @@ import { Speaker } from '../DJBooth'
 const BULB_COLORS = ['#ffd23f', '#ff5fa8', '#ff7a1a', '#6fd0ff', '#e8332a', '#a6ff6f'].map((c) => new THREE.Color(c))
 
 /** Lignes de guirlandes : [départ, arrivée, flèche]. */
+/** hauteur de la vergue du mât */
+const YARD = MAST.top - 1.6
+
 const LINES: [THREE.Vector3, THREE.Vector3, number][] = [
-  [new THREE.Vector3(MAST.x, MAST.top - 0.2, 0), new THREE.Vector3(7.05, 2.35, 0), 0.5],
-  [new THREE.Vector3(MAST.x, MAST.top - 0.2, 0), new THREE.Vector3(-4.4, WHEEL.roofTop + 1.0, 0.75), 1.4],
-  [new THREE.Vector3(-4.4, WHEEL.roofTop + 1.0, 0.75), new THREE.Vector3(-6.75, DECK_TOP + 3.15, 0), 0.4],
-  [new THREE.Vector3(MAST.x, 7.2, 1.55), new THREE.Vector3(UPPER.x1 - 0.1, UPPER.top + 0.7, UPPER.hz - 0.1), 0.45],
-  [new THREE.Vector3(MAST.x, 7.2, -1.55), new THREE.Vector3(UPPER.x1 - 0.1, UPPER.top + 0.7, -UPPER.hz + 0.1), 0.45],
-  [new THREE.Vector3(MAST.x, 7.2, 1.55), new THREE.Vector3(6.3, 2.3, 1.2), 0.3],
-  [new THREE.Vector3(MAST.x, 7.2, -1.55), new THREE.Vector3(6.3, 2.3, -1.2), 0.3],
+  [new THREE.Vector3(MAST.x, MAST.top - 0.2, 0), new THREE.Vector3(BOW_TIP - 0.75, 2.35, 0), 0.5],
+  [new THREE.Vector3(MAST.x, MAST.top - 0.2, 0), new THREE.Vector3(WHEEL.x0 + 0.5, WHEEL.roofTop + 1.0, 0.75), 1.4],
+  [new THREE.Vector3(WHEEL.x0 + 0.5, WHEEL.roofTop + 1.0, 0.75), new THREE.Vector3(STERN.pole, DECK_TOP + 3.15, 0), 0.4],
+  [new THREE.Vector3(MAST.x, YARD, 1.55), new THREE.Vector3(UPPER.x1 - 0.1, UPPER.top + 0.7, UPPER.hz - 0.1), 0.45],
+  [new THREE.Vector3(MAST.x, YARD, -1.55), new THREE.Vector3(UPPER.x1 - 0.1, UPPER.top + 0.7, -UPPER.hz + 0.1), 0.45],
+  [new THREE.Vector3(MAST.x, YARD, 1.55), new THREE.Vector3(MAST.x + 1.3, 2.3, 1.2), 0.3],
+  [new THREE.Vector3(MAST.x, YARD, -1.55), new THREE.Vector3(MAST.x + 1.3, 2.3, -1.2), 0.3],
 ]
 
 function StringLights() {
@@ -119,7 +122,7 @@ function DiscoBall() {
       (c) => (((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = k * Math.max(env.night, party ? 0.6 : 0)),
     )
   })
-  const y = 4.4 - 0.45
+  const y = MAST.nestY - 1.2 - 0.45
   return (
     <group position={[MAST.x - 1.6, y, 0]}>
       <mesh position={[0, 0.22, 0]} material={toon(PAL.ink)}>
@@ -195,7 +198,7 @@ function ChristmasTree() {
     ornaments.current.instanceColor!.needsUpdate = true
   })
   return (
-    <group position={[-6.35, DECK_TOP, -1.0]} scale={0.62} {...interactive('tree')}>
+    <group position={[STERN.tree, DECK_TOP, -1.0]} scale={0.62} {...interactive('tree')}>
       <group ref={g}>
         <mesh position={[0, 0.2, 0]} material={toon(PAL.red)}>
           <cylinderGeometry args={[0.3, 0.24, 0.4, 12]} />
@@ -307,21 +310,21 @@ export function Decorations() {
       <StringLights />
       <DiscoBall />
       <ChristmasTree />
-      <GiftPile pid="gifts-roof" position={[-3.2, WHEEL.roofTop, -0.55]} />
-      <GiftPile pid="gifts-stern" position={[-6.45, DECK_TOP, 1.05]} rotation={[0, 1.2, 0]} scale={0.8} />
+      <GiftPile pid="gifts-roof" position={[WHEEL.x0 + 1.7, WHEEL.roofTop, -0.55]} />
+      <GiftPile pid="gifts-stern" position={[STERN.gifts, DECK_TOP, 1.05]} rotation={[0, 1.2, 0]} scale={0.8} />
       {/* enceintes du dancefloor */}
       {[1, -1].map((s) => (
-        <group key={s} position={[2.35, DECK_TOP, s * 1.55]} rotation={[0, Math.PI / 2 - s * 0.35, 0]}>
+        <group key={s} position={[FRONT.speakers, DECK_TOP, s * 1.25]} rotation={[0, Math.PI / 2 - s * 0.35, 0]}>
           <Speaker size={1.0} />
           <Speaker size={0.7} position={[0, 1.0, 0]} />
         </group>
       ))}
       {/* bitte d'amarrage + cordage enroulé */}
       {[
-        [-6.4, 1.3],
-        [-6.4, -1.3],
-        [6.2, 0.7],
-        [6.2, -0.7],
+        [STERN.bollard, 1.3],
+        [STERN.bollard, -1.3],
+        [BOW_TIP - 1.8, 0.7],
+        [BOW_TIP - 1.8, -0.7],
       ].map(([x, z], i) => (
         <group key={i} position={[x, DECK_TOP, z]}>
           <mesh position={[0, 0.18, 0]} material={toon(PAL.ink)}>

@@ -10,6 +10,7 @@ import { interactive } from '../interact'
 import { sincePoke, useStore } from '../../state/store'
 import { tubeAlong } from '../boat/geometry'
 import { boatRef } from '../BoatModel'
+import { BOW_TIP, HALF_LENGTH } from '../boat/layout'
 
 type Kind = 'buoy' | 'gift' | 'duck' | 'ring' | 'ball'
 
@@ -138,11 +139,11 @@ function Flamingo() {
       ),
     [],
   )
-  const stern = useMemo(() => new THREE.Vector3(-7.0, 1.3, 0), [])
+  const stern = useMemo(() => new THREE.Vector3(-HALF_LENGTH + 0.2, 1.3, 0), [])
   const tmp = useMemo(() => new THREE.Vector3(), [])
   useFrame((st) => {
     const t = st.clock.elapsedTime
-    const x = -15.5,
+    const x = -HALF_LENGTH - 8.5,
       z = Math.sin(t * 0.4) * 1.5
     const since = sincePoke('flamingo')
     const hop = since < 1.2 ? Math.sin((since / 1.2) * Math.PI) * 1.8 : 0
@@ -283,10 +284,10 @@ export function Splashes() {
         const side = i % 2 ? 1 : -1
         const bow = i % 3 !== 0
         if (bow) {
-          pt.p.set(5.2 + Math.random() * 1.6, 0.15, side * (0.9 + Math.random() * 0.7))
+          pt.p.set(BOW_TIP - 2.6 + Math.random() * 1.6, 0.15, side * (0.9 + Math.random() * 0.7))
           pt.v.set(-1.5 - Math.random() * 1.5, 2.2 + Math.random() * 2.5, side * (1.4 + Math.random() * 2.2))
         } else {
-          pt.p.set(-7.2 + Math.random() * 0.6, 0.1, (Math.random() - 0.5) * 1.6)
+          pt.p.set(-HALF_LENGTH + 0.2 + Math.random() * 0.6, 0.1, (Math.random() - 0.5) * 1.6)
           pt.v.set(-2.5 - Math.random() * 1.5, 1.0 + Math.random() * 1.5, (Math.random() - 0.5) * 2)
         }
         pt.s = 0.07 + Math.random() * 0.13

@@ -36,6 +36,8 @@ export function BoatScene() {
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       onCreated={({ gl }) => {
         gl.shadowMap.type = THREE.PCFSoftShadowMap
+        // plans de découpe locaux (coupe de la coque pour la contre-soirée)
+        gl.localClippingEnabled = true
       }}
       onPointerMissed={() => useStore.getState().setHovered(null)}
     >

@@ -49,7 +49,7 @@ export function Speaker({ size = 1, ...props }: { size?: number } & JSX.Intrinsi
   )
 }
 
-function Turntable(props: JSX.IntrinsicElements['group']) {
+export function Turntable(props: JSX.IntrinsicElements['group']) {
   const platter = useRef<THREE.Group>(null!)
   const arm = useRef<THREE.Group>(null!)
   useFrame((_, dt) => {
@@ -85,7 +85,7 @@ function Turntable(props: JSX.IntrinsicElements['group']) {
   )
 }
 
-function Mixer(props: JSX.IntrinsicElements['group']) {
+export function Mixer(props: JSX.IntrinsicElements['group']) {
   const knobs = useRef<THREE.InstancedMesh>(null!)
   const fader = useRef<THREE.Mesh>(null!)
   useLayoutEffect(() => {

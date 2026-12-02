@@ -10,7 +10,9 @@ const CAMS: { id: CamMode; label: string }[] = [
   { id: 'overview', label: 'Global' },
   { id: 'close', label: 'Proche' },
   { id: 'top', label: 'Dessus' },
-  { id: 'booth', label: 'Cabine DJ' },
+  { id: 'rooftop', label: 'Rooftop' },
+  { id: 'main', label: 'Main Room' },
+  { id: 'contre', label: 'Contre-soirée' },
   { id: 'free', label: 'Libre' },
 ]
 const SECTION_LABEL: Record<SectionName, string> = {

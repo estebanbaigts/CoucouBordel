@@ -6,7 +6,7 @@ import { toon, toonGradient, PAL } from '../materials'
 import { Ink } from '../Ink'
 import { Railing } from './Railing'
 import { deckTexture } from './geometry'
-import { CABIN, UPPER, WHEEL, MAST, FUNNEL, DECK_TOP } from './layout'
+import { UPPER, WHEEL, MAST, FUNNEL, DECK_TOP, STERN } from './layout'
 import { FONT_DISPLAY } from './Hull'
 import { env } from '../../state/env'
 import { sincePoke } from '../../state/store'
@@ -195,7 +195,7 @@ function Radar() {
   const bar = useRef<THREE.Group>(null!)
   useFrame((_, dt) => (bar.current.rotation.y += dt * 1.8))
   return (
-    <group position={[-4.4, WHEEL.roofTop, 0.75]}>
+    <group position={[WHEEL.x0 + 0.5, WHEEL.roofTop, 0.75]}>
       <mesh position={[0, 0.5, 0]} material={toon(PAL.cream)}>
         <cylinderGeometry args={[0.05, 0.07, 1, 8]} />
       </mesh>
@@ -253,9 +253,6 @@ export function Superstructure() {
     t.repeat.set(0.35, 0.35)
     return new THREE.MeshToonMaterial({ map: t, gradientMap: toonGradient() })
   }, [])
-  const cabinLen = CABIN.x1 - CABIN.x0
-  const cabinCx = (CABIN.x0 + CABIN.x1) / 2
-  const cabinH = CABIN.y1 - CABIN.y0
   const upLen = UPPER.x1 - UPPER.x0
   const upCx = (UPPER.x0 + UPPER.x1) / 2
   const whLen = WHEEL.x1 - WHEEL.x0
@@ -277,57 +274,6 @@ export function Superstructure() {
   return (
     <group>
       <WindowGlowUpdater />
-      {/* ——— CABINE PRINCIPALE ——— */}
-      <RoundedBox
-        args={[cabinLen, cabinH, CABIN.hz * 2]}
-        radius={0.16}
-        smoothness={3}
-        position={[cabinCx, CABIN.y0 + cabinH / 2, 0]}
-        material={toon(PAL.cream)}
-        castShadow
-        receiveShadow
-      >
-        <Ink w={0.045} />
-      </RoundedBox>
-      {/* soubassement rouge */}
-      <RoundedBox
-        args={[cabinLen + 0.08, 0.32, CABIN.hz * 2 + 0.08]}
-        radius={0.08}
-        position={[cabinCx, CABIN.y0 + 0.16, 0]}
-        material={toon(PAL.red)}
-      />
-      {/* fenêtres en arche sur les flancs */}
-      {[-4.1, -3.0, -1.9, -0.8, 0.3].map((x, i) =>
-        [1, -1].map((side) => (
-          <ArchWindow
-            key={`${x}${side}`}
-            w={0.56}
-            h={0.95}
-            frame={i % 2 ? PAL.orange : PAL.red}
-            position={[x, 2.1, side * (CABIN.hz + 0.01)]}
-            rotation={[0, side > 0 ? 0 : Math.PI, 0]}
-          />
-        )),
-      )}
-      {/* porte avant */}
-      <group position={[CABIN.x1 + 0.01, DECK_TOP, 0.75]} rotation={[0, Math.PI / 2, 0]}>
-        <RoundedBox args={[0.75, 1.55, 0.08]} radius={0.06} position={[0, 0.8, 0]} material={toon(PAL.red)}>
-          <Ink w={0.025} />
-        </RoundedBox>
-        <mesh position={[0, 1.15, 0.05]} material={windowMat}>
-          <circleGeometry args={[0.17, 20]} />
-        </mesh>
-        <mesh position={[0, 1.15, 0.05]} material={toon(PAL.yellow)}>
-          <torusGeometry args={[0.18, 0.04, 8, 20]} />
-        </mesh>
-        <mesh position={[0.25, 0.75, 0.08]} material={toon(PAL.yellow)}>
-          <sphereGeometry args={[0.05, 8, 8]} />
-        </mesh>
-      </group>
-      <ArchWindow w={0.5} h={0.8} frame={PAL.orange} position={[CABIN.x1 + 0.01, 2.05, -0.75]} rotation={[0, Math.PI / 2, 0]} />
-      <LifeRing position={[-2.45, 1.95, CABIN.hz + 0.08]} />
-      <LifeRing position={[-2.45, 1.95, -CABIN.hz - 0.08]} rotation={[0, Math.PI, 0]} />
-
       {/* ——— PONT SUPÉRIEUR ——— */}
       <RoundedBox args={[upLen, 0.2, UPPER.hz * 2]} radius={0.06} position={[upCx, UPPER.top - 0.1, 0]} material={toon(PAL.red)}>
         <Ink w={0.035} />
@@ -364,16 +310,23 @@ export function Superstructure() {
         <Ink w={0.045} />
       </RoundedBox>
       {[-0.65, 0, 0.65].map((z) => (
-        <ArchWindow key={z} w={0.46} h={0.9} frame={PAL.yellow} position={[WHEEL.x1 + 0.01, 4.2, z]} rotation={[0, Math.PI / 2, 0]} />
+        <ArchWindow
+          key={z}
+          w={0.46}
+          h={0.9}
+          frame={PAL.yellow}
+          position={[WHEEL.x1 + 0.01, WHEEL.y0 + 0.95, z]}
+          rotation={[0, Math.PI / 2, 0]}
+        />
       ))}
-      {[-4.2, -3.2].map((x) =>
+      {[WHEEL.x0 + 0.7, WHEEL.x0 + 1.7].map((x) =>
         [1, -1].map((side) => (
           <ArchWindow
             key={`${x}${side}`}
             w={0.46}
             h={0.8}
             frame={PAL.yellow}
-            position={[x, 4.2, side * (WHEEL.hz + 0.01)]}
+            position={[x, WHEEL.y0 + 0.95, side * (WHEEL.hz + 0.01)]}
             rotation={[0, side > 0 ? 0 : Math.PI, 0]}
           />
         )),
@@ -390,8 +343,8 @@ export function Superstructure() {
       <SnowCap size={[whLen + 0.45, 0.3, WHEEL.hz * 2 + 0.45]} position={[whCx, WHEEL.y1 + 0.3, 0]} />
       <SnowCap size={[upLen * 0.18, 0.2, 1.2]} position={[UPPER.x0 + 0.7, UPPER.top + 0.1, -1.1]} />
       <Radar />
-      <Sign label="COUCOU" position={[-4.55, WHEEL.roofTop + 1.4, -0.55]} rotation={[0.05, 0.35, 0.12]} />
-      <Sign label="BORDEL" position={[-4.25, WHEEL.roofTop + 1.95, 0.35]} rotation={[-0.04, 0.2, -0.1]} />
+      <Sign label="COUCOU" position={[WHEEL.x0 + 0.35, WHEEL.roofTop + 1.4, -0.55]} rotation={[0.05, 0.35, 0.12]} />
+      <Sign label="BORDEL" position={[WHEEL.x0 + 0.65, WHEEL.roofTop + 1.95, 0.35]} rotation={[-0.04, 0.2, -0.1]} />
       <Funnel />
 
       {/* ——— MÂT + NID DE PIE ——— */}
@@ -416,17 +369,17 @@ export function Superstructure() {
           ))}
         </group>
         {/* vergue */}
-        <mesh position={[0, 7.2 - DECK_TOP, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.wood)}>
+        <mesh position={[0, MAST.top - 1.6 - DECK_TOP, 0]} rotation={[Math.PI / 2, 0, 0]} material={toon(PAL.wood)}>
           <cylinderGeometry args={[0.06, 0.06, 3.2, 8]} />
           <Ink w={0.02} />
         </mesh>
         {/* bôme qui porte la boule à facettes */}
-        <mesh position={[-0.8, 4.4 - DECK_TOP, 0]} rotation={[0, 0, Math.PI / 2]} material={toon(PAL.wood)}>
+        <mesh position={[-0.8, MAST.nestY - 1.2 - DECK_TOP, 0]} rotation={[0, 0, Math.PI / 2]} material={toon(PAL.wood)}>
           <cylinderGeometry args={[0.05, 0.05, 1.7, 8]} />
           <Ink w={0.02} />
         </mesh>
         {/* échelons */}
-        {Array.from({ length: 12 }, (_, i) => (
+        {Array.from({ length: Math.floor((MAST.nestY - DECK_TOP) / 0.36) }, (_, i) => (
           <mesh key={i} position={[0.14, 0.4 + i * 0.36, 0]} material={toon(PAL.yellow)}>
             <boxGeometry args={[0.04, 0.04, 0.34]} />
           </mesh>
@@ -435,12 +388,12 @@ export function Superstructure() {
       </group>
 
       {/* poteau de poupe (attache des guirlandes) */}
-      <mesh position={[-6.75, DECK_TOP + 1.6, 0]} material={toon(PAL.wood)}>
+      <mesh position={[STERN.pole, DECK_TOP + 1.6, 0]} material={toon(PAL.wood)}>
         <cylinderGeometry args={[0.06, 0.08, 3.2, 8]} />
         <Ink w={0.02} />
       </mesh>
       {/* drapeau de poupe */}
-      <Flag position={[-6.75, DECK_TOP + 2.9, 0]} />
+      <Flag position={[STERN.pole, DECK_TOP + 2.9, 0]} />
     </group>
   )
 }

@@ -8,7 +8,7 @@ import { beat } from '../state/beat'
 import { useRig, type Rig } from './characters/rig'
 import { Soberland, JusteLeLove, Max, Anfybz, Galudgi } from './characters/models'
 import { animateCharacter } from './characters/CharacterAnimations'
-import { BOOTH, DECK_TOP, MAST, WHEEL, UPPER } from './boat/layout'
+import { BOOTH, CABIN, DECK_TOP, FRONT, MAST, UPPER, WHEEL } from './boat/layout'
 import { PAL } from './materials'
 
 /** Registre des personnages (pour la caméra qui les suit). */
@@ -24,26 +24,28 @@ const MODELS: Record<CrewId, (p: { rig: Rig }) => JSX.Element> = {
 
 const PLACEMENT: Record<CrewId, { pos: [number, number, number]; rotY: number; height: number }> = {
   soberland: { pos: [MAST.x, MAST.nestY + 0.02, 0], rotY: 0.5, height: 1.45 },
-  justelelove: { pos: [3.55, DECK_TOP, 0], rotY: Math.PI / 2 - 0.4, height: 1.5 },
+  justelelove: { pos: [FRONT.dance, DECK_TOP, 0], rotY: Math.PI / 2 - 0.4, height: 1.5 },
   max: { pos: [BOOTH.x - 0.75, UPPER.top, 0], rotY: Math.PI / 2, height: 1.75 },
   anfybz: { pos: [0, DECK_TOP, 0], rotY: 0, height: 1.3 },
-  galudgi: { pos: [-3.55, WHEEL.roofTop - 0.05, 0.35], rotY: 0.9, height: 1.6 },
+  galudgi: { pos: [WHEEL.x0 + 1.6, WHEEL.roofTop - 0.05, 0.35], rotY: 0.9, height: 1.6 },
 }
 
 /** Ronde d'ANFYBZ autour de la cabine (coordonnées bateau). */
 const WANDER = new THREE.CatmullRomCurve3(
   [
-    [4.3, 0.9],
-    [4.1, -0.9],
-    [2.7, -2.0],
+    [FRONT.dance + 0.7, 1.0],
+    [FRONT.dance + 0.7, -1.0],
+    [CABIN.x1 + 0.5, -1.9],
     [0.0, -2.12],
-    [-3.0, -2.12],
-    [-5.3, -1.95],
-    [-5.6, 0.0],
-    [-5.3, 1.95],
-    [-3.0, 2.12],
+    [-4.0, -2.12],
+    [CABIN.x0 + 1.2, -2.12],
+    [CABIN.x0 - 0.3, -1.5],
+    [CABIN.x0 - 0.55, 0.0],
+    [CABIN.x0 - 0.3, 1.5],
+    [CABIN.x0 + 1.2, 2.12],
+    [-4.0, 2.12],
     [0.0, 2.12],
-    [2.7, 2.0],
+    [CABIN.x1 + 0.5, 1.9],
   ].map(([x, z]) => new THREE.Vector3(x, DECK_TOP, z)),
   true,
   'centripetal',

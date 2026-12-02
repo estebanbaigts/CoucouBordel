@@ -6,17 +6,20 @@ import type { OrbitControls as OrbitImpl } from 'three-stdlib'
 import gsap from 'gsap'
 import { useStore, type CamMode } from '../state/store'
 import { actorRefs } from './DJCharacters'
-import { BOOTH, UPPER } from './boat/layout'
+import { BOOTH, CABIN, DECK_TOP, HOLD, UPPER } from './boat/layout'
 
 type Shot = { pos: THREE.Vector3; target: THREE.Vector3 }
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
 const PRESETS: Partial<Record<CamMode, Shot>> = {
-  overview: { pos: v(17, 8.5, 17), target: v(0, 2.8, 0) },
-  close: { pos: v(9.5, 5.2, 7.5), target: v(1.5, 3.2, 0) },
-  top: { pos: v(0.5, 30, 7), target: v(0, 1, 0) },
-  booth: { pos: v(3.2, 6.9, 6.4), target: v(BOOTH.x - 0.3, UPPER.top + 0.9, 0) },
-  final: { pos: v(-19, 9, 19), target: v(0, 3.4, 0) },
+  overview: { pos: v(22, 10.5, 22), target: v(0, 2.8, 0) },
+  close: { pos: v(12, 6, 9.5), target: v(1.5, 3.2, 0) },
+  top: { pos: v(0.5, 38, 8), target: v(0, 1, 0) },
+  rooftop: { pos: v(BOOTH.x + 3.2, UPPER.top + 3.4, 7.4), target: v(0.2, UPPER.top + 0.8, 0) },
+  // on regarde dans les salles par le côté tribord, dont le mur s'ouvre
+  main: { pos: v((CABIN.x0 + CABIN.x1) / 2 + 0.6, DECK_TOP + 2.7, 10.2), target: v((CABIN.x0 + CABIN.x1) / 2, DECK_TOP + 0.85, -0.3) },
+  contre: { pos: v((HOLD.x0 + HOLD.x1) / 2 - 0.4, 0.6, 8.1), target: v((HOLD.x0 + HOLD.x1) / 2 - 0.6, HOLD.floor + 1.05, -0.5) },
+  final: { pos: v(-24, 11, 24), target: v(0, 3.4, 0) },
 }
 
 /**

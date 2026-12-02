@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { HALF_LENGTH, HOLD } from '../boat/layout'
 import { WAVES_GLSL, HULL_HALF_LENGTH, HULL_HALF_BEAM, SAIL_SPEED } from './waves'
 import { env } from '../../state/env'
 import { useStore } from '../../state/store'
@@ -20,6 +21,7 @@ float fbm(vec2 p){ float s=0.0, a=0.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p*=
 const vert = /* glsl */ `
 uniform float uTime;
 uniform float uAmp;
+uniform float uCut;
 varying vec3 vWorld;
 varying float vH;
 varying float vHull;
@@ -30,6 +32,9 @@ void main(){
   vHull = d;
   float calm = mix(0.35, 1.0, smoothstep(0.9, 2.6, d));
   float h = waveHeight(p.xz, uTime) * calm * uAmp;
+  // coupe de la contre-soirée : la mer s'abaisse devant l'ouverture tribord
+  float inX = smoothstep(${(HOLD.x0 - 2).toFixed(2)}, ${HOLD.x0.toFixed(2)}, p.x) * (1.0 - smoothstep(${HOLD.x1.toFixed(2)}, ${(HOLD.x1 + 2).toFixed(2)}, p.x));
+  h -= uCut * 2.1 * inX * smoothstep(0.0, 2.5, p.z) * (1.0 - smoothstep(3.5, 9.0, p.z));
   p.y += h;
   vH = h;
 
@@ -43,12 +48,14 @@ const frag = /* glsl */ `
 uniform float uTime;
 uniform vec3 uDeep, uMid, uLight, uFoam, uFog, uSun;
 uniform vec3 uSunDir;
-uniform float uFogNear, uFogFar, uNight, uBeat, uAmp;
+uniform float uFogNear, uFogFar, uNight, uBeat, uAmp, uCut;
 varying vec3 vWorld;
 varying float vHull;
 ${NOISE}
 ${WAVES_GLSL}
 void main(){
+  // pas d'eau dans l'emprise de la cale (visible seulement par la coupe de la coque)
+  if (vWorld.x > ${HOLD.x0.toFixed(2)} && vWorld.x < ${HOLD.x1.toFixed(2)} && abs(vWorld.z) < 2.0) discard;
   // houle recalculée par pixel : pas de facettes visibles du maillage
   float calm = mix(0.35, 1.0, smoothstep(0.9, 2.6, vHull));
   float h0 = waveHeight(vWorld.xz, uTime) * calm * uAmp;
@@ -77,16 +84,19 @@ void main(){
   // anneau d'écume autour de la coque
   float ring = (1.0 - smoothstep(1.0, 1.22 + fbm(sp * 2.0) * 0.25, vHull)) * smoothstep(0.82, 0.96, vHull);
   // sillage derrière la poupe (x négatif)
-  float behind = -vWorld.x - 6.4;
+  float behind = -vWorld.x - ${(HALF_LENGTH - 0.6).toFixed(2)};
   float spread = 0.9 + behind * 0.28;
   float wake = step(0.0, behind) * (1.0 - smoothstep(spread * 0.6, spread, abs(vWorld.z)))
              * smoothstep(0.42, 0.7, fbm(sp * vec2(0.7, 2.2) + vec2(0.0, uTime * 0.3)))
              * (1.0 - smoothstep(10.0, 34.0, behind));
   // vagues d'étrave (V devant)
-  float bowX = vWorld.x - 6.6;
+  float bowX = vWorld.x - ${(HALF_LENGTH - 0.4).toFixed(2)};
   float vline = abs(abs(vWorld.z) - (-bowX) * 0.55 - 1.2);
   float bowWave = step(bowX, 0.6) * (1.0 - smoothstep(0.0, 0.55, vline)) * (1.0 - smoothstep(0.0, 14.0, -bowX))
                 * smoothstep(0.35, 0.6, fbm(sp * 1.6));
+  float cutX = smoothstep(${(HOLD.x0 - 1).toFixed(2)}, ${HOLD.x0.toFixed(2)}, vWorld.x) * (1.0 - smoothstep(${HOLD.x1.toFixed(2)}, ${(HOLD.x1 + 1).toFixed(2)}, vWorld.x)) * step(0.0, vWorld.z);
+  ring *= 1.0 - uCut * cutX;
+  crest *= 1.0 - uCut * cutX * (1.0 - smoothstep(3.0, 7.0, vWorld.z));
   float foam = max(max(crest, ring), max(wake, bowWave));
   col = mix(col, uFoam, foam);
 
@@ -127,6 +137,7 @@ export function Ocean() {
     () => ({
       uTime: { value: 0 },
       uAmp: { value: 1 },
+      uCut: { value: 0 },
       uDeep: { value: env.waterDeep.clone() },
       uMid: { value: env.waterMid.clone() },
       uLight: { value: env.waterLight.clone() },
@@ -141,10 +152,12 @@ export function Ocean() {
     }),
     [],
   )
-  useFrame((state) => {
+  useFrame((state, dt) => {
     const u = mat.current.uniforms
     u.uTime.value = state.clock.elapsedTime
     u.uAmp.value = reduced ? 0.4 : 1
+    const cutTarget = useStore.getState().camMode === 'contre' ? 1 : 0
+    u.uCut.value += (cutTarget - u.uCut.value) * Math.min(1, dt * 2.5)
     u.uDeep.value.copy(env.waterDeep)
     u.uMid.value.copy(env.waterMid)
     u.uLight.value.copy(env.waterLight)

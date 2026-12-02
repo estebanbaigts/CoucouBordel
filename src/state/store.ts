@@ -3,7 +3,14 @@ import type { CrewId } from '../config/crew'
 import type { NowPlaying } from '../audio/dj/DJSet'
 
 export type Phase = 'loading' | 'intro' | 'explore' | 'final'
-export type CamMode = 'intro' | 'overview' | 'close' | 'top' | 'free' | 'focus' | 'booth' | 'final'
+export type CamMode = 'intro' | 'overview' | 'close' | 'top' | 'free' | 'focus' | 'final' | Room
+
+/** Les trois scènes dans lesquelles on peut entrer. */
+export type Room = 'rooftop' | 'main' | 'contre'
+export const ROOMS: Room[] = ['rooftop', 'main', 'contre']
+
+/** Salle visitée (null = vue extérieure). */
+export const roomOf = (m: CamMode): Room | null => ((ROOMS as string[]).includes(m) ? (m as Room) : null)
 export type Panel = null | 'crew' | 'events'
 export type TimeOfDay = 'day' | 'sunset' | 'night'
 

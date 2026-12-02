@@ -1,10 +1,13 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Text } from '@react-three/drei'
-import { buildHullGeometry, deckOutline, deckTexture, halfBeamAt, sheerAt, xAt, HULL, tubeAlong } from './geometry'
+import { useFrame } from '@react-three/fiber'
+import { buildHullGeometry, uAt, deckOutline, deckTexture, halfBeamAt, sheerAt, xAt, HULL, tubeAlong } from './geometry'
 import { brushTexture, toon, toonGradient, PAL } from '../materials'
 import { Railing } from './Railing'
 import { Ink } from '../Ink'
+import { HALF_LENGTH, HOLD } from './layout'
+import { useStore } from '../../state/store'
 
 import fontDisplayUrl from '../../assets/fonts/ArchivoBlack.woff?url'
 export const FONT_DISPLAY = fontDisplayUrl
@@ -25,12 +28,63 @@ function Porthole({ x, side }: { x: number; side: 1 | -1 }) {
   )
 }
 
+/** Lettrage peint sur un flanc de la coque, au milieu (là où la coque est plate). */
+function HullLettering({ side }: { side: 1 | -1 }) {
+  return (
+    <Text
+      font={FONT_DISPLAY}
+      fontSize={0.5}
+      letterSpacing={-0.04}
+      color={PAL.cream}
+      outlineWidth={0.045}
+      outlineColor={PAL.ink}
+      anchorX="center"
+      anchorY="middle"
+      position={[-1.0, 0.6, side * (halfBeamAt(uAt(-1.0)) + 0.16)]}
+      rotation={[0, side > 0 ? 0 : Math.PI, 0]}
+    >
+      COUCOU BORDEL
+    </Text>
+  )
+}
+
 export function Hull() {
   const hullGeo = useMemo(() => buildHullGeometry(), [])
-  const hullMat = useMemo(
-    () => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient(), map: brushTexture(), side: THREE.DoubleSide }),
-    [],
-  )
+  const hullRef = useRef<THREE.Mesh>(null!)
+  const starboardDetails = useRef<THREE.Group>(null!)
+  const cut = useRef(0)
+  // coupe du flanc tribord pour voir la contre-soirée : intersection de 4 demi-espaces
+  // (z > zc, sous le pont, entre les deux cloisons), exprimés dans le repère du bateau
+  const { hullMat, localPlanes } = useMemo(() => {
+    const localPlanes = [
+      new THREE.Plane(new THREE.Vector3(0, 0, -1), 99),
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.9),
+      new THREE.Plane(new THREE.Vector3(-1, 0, 0), HOLD.x0),
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), -HOLD.x1),
+    ]
+    const hullMat = new THREE.MeshToonMaterial({
+      vertexColors: true,
+      gradientMap: toonGradient(),
+      map: brushTexture(),
+      side: THREE.DoubleSide,
+      clippingPlanes: localPlanes.map((p) => p.clone()),
+      clipIntersection: true,
+    })
+    return { hullMat, localPlanes }
+  }, [])
+
+  useFrame((_, dt) => {
+    const target = useStore.getState().camMode === 'contre' ? 1 : 0
+    cut.current += (target - cut.current) * Math.min(1, dt * 2.5)
+    // la tranche avance depuis l'extérieur de la coque jusqu'à son axe
+    localPlanes[0].constant = cut.current < 0.01 ? 99 : THREE.MathUtils.lerp(3.2, 0.3, cut.current)
+    const m = hullRef.current.matrixWorld
+    hullMat.clippingPlanes!.forEach((p, i) => p.copy(localPlanes[i]).applyMatrix4(m))
+    const opened = cut.current > 0.05
+    starboardDetails.current.visible = !opened
+    // le contour encre n'est pas découpé : on le masque pendant la coupe
+    hullRef.current.children.forEach((c) => (c.visible = !opened))
+  })
   const deckGeo = useMemo(() => {
     const shape = new THREE.Shape(deckOutline(0.05))
     const g = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: false })
@@ -70,7 +124,7 @@ export function Hull() {
 
   return (
     <group>
-      <mesh geometry={hullGeo} material={hullMat} castShadow receiveShadow>
+      <mesh ref={hullRef} geometry={hullGeo} material={hullMat} castShadow receiveShadow>
         <Ink w={0.06} />
       </mesh>
       <mesh geometry={deckGeo} material={deckMat} position={[0, HULL.deckY + 0.1, 0]} receiveShadow />
@@ -79,35 +133,20 @@ export function Hull() {
       </mesh>
       <Railing path={railPath} closed height={0.62} spacing={0.45} color={PAL.cream} />
 
-      {[-5.6, -4.7, -3.8, -2.9].map((x) => (
-        <group key={x}>
-          <Porthole x={x} side={1} />
-          <Porthole x={x} side={-1} />
-        </group>
+      {[-6.0, -5.0, -4.0, 2.2, 3.2, 4.2].map((x) => (
+        <Porthole key={x} x={x} side={-1} />
       ))}
-
-      {/* lettrage peint sur la coque */}
-      {[1, -1].map((side) => (
-        <Text
-          key={side}
-          font={FONT_DISPLAY}
-          fontSize={0.44}
-          letterSpacing={-0.04}
-          color={PAL.cream}
-          outlineWidth={0.045}
-          outlineColor={PAL.ink}
-          anchorX="center"
-          anchorY="middle"
-          position={[0.9, 0.6, side * (halfBeamAt((0.9 + HULL.length / 2) / HULL.length) + 0.16)]}
-          rotation={[0, side > 0 ? 0 : Math.PI, 0]}
-        >
-          COUCOU BORDEL
-        </Text>
-      ))}
+      <group ref={starboardDetails}>
+        {[-6.0, -5.0, -4.0, 2.2, 3.2, 4.2].map((x) => (
+          <Porthole key={x} x={x} side={1} />
+        ))}
+        <HullLettering side={1} />
+      </group>
+      <HullLettering side={-1} />
 
       {/* écubiers + ancres stylisées */}
       {[1, -1].map((side) => (
-        <group key={side} position={[5.6, 1.35, side * 1.62]} rotation={[0, side > 0 ? 0.6 : Math.PI - 0.6, 0]}>
+        <group key={side} position={[HALF_LENGTH - 2.4, 1.35, side * 1.5]} rotation={[0, side > 0 ? 0.6 : Math.PI - 0.6, 0]}>
           <mesh material={toon(PAL.ink)}>
             <torusGeometry args={[0.16, 0.05, 8, 16]} />
           </mesh>

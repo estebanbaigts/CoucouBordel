@@ -1,3 +1,5 @@
+import { HALF_BEAM, HALF_LENGTH } from '../boat/layout'
+
 /**
  * Fonction de houle partagée entre le shader de l'océan (GLSL) et la
  * physique du bateau (JS) — garantit que le bateau flotte sur les MÊMES vagues.
@@ -37,5 +39,5 @@ float waveHeight(vec2 p, float t) {
 `
 
 /** Distance « elliptique » à la coque (pour lisser la mer et dessiner l'écume). */
-export const HULL_HALF_LENGTH = 7.4
-export const HULL_HALF_BEAM = 2.7
+export const HULL_HALF_LENGTH = HALF_LENGTH + 0.4
+export const HULL_HALF_BEAM = HALF_BEAM + 0.1

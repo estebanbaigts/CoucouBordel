@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { DECK_Y, HALF_BEAM, HULL_LENGTH } from './layout'
 
 /**
  * Géométrie de la coque : un « loft » de sections transversales en U
@@ -6,9 +7,9 @@ import * as THREE from 'three'
  * et couleurs de sommets (carène rouge / liseré jaune / bordé vert).
  */
 export const HULL = {
-  length: 14.4,
-  halfBeam: 2.6,
-  deckY: 1.0,
+  length: HULL_LENGTH,
+  halfBeam: HALF_BEAM,
+  deckY: DECK_Y,
 }
 
 const L = HULL.length
@@ -26,8 +27,27 @@ export function halfBeamAt(u: number) {
 export function sheerAt(u: number) {
   return HULL.deckY + 0.15 + 1.05 * Math.max(0, (u - 0.55) / 0.45) ** 2 + 0.3 * Math.max(0, (0.22 - u) / 0.22) ** 2
 }
+/** Quille : coque profonde au milieu (place pour la contre-soirée), qui remonte aux extrémités. */
 export function keelAt(u: number) {
-  return -1.35 + 0.95 * Math.abs(u - 0.48) ** 2.6 * 6.5
+  return -2.2 + 1.6 * Math.abs(u - 0.48) ** 2.6 * 6.5
+}
+
+/** Position u (0 = poupe, 1 = étrave) d'une abscisse x du bateau. */
+export const uAt = (x: number) => (x + L / 2) / L
+
+/**
+ * Demi-largeur intérieure de la coque à l'abscisse x et à la hauteur y
+ * (inverse de la section en U utilisée pour la coque). Sert aux salles dans la coque.
+ */
+export function hullHalfWidthAt(x: number, y: number) {
+  const u = uAt(x)
+  const top = sheerAt(u)
+  const bot = keelAt(u)
+  if (y >= top) return halfBeamAt(u)
+  if (y <= bot) return 0
+  const c = Math.pow((top - y) / (top - bot), 1 / 0.75)
+  const s = Math.sqrt(Math.max(0, 1 - c * c))
+  return halfBeamAt(u) * Math.pow(s, 0.55) * (1 + 0.06 * c)
 }
 
 export function buildHullGeometry(segU = 120, segV = 40) {
