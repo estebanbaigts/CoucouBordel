@@ -47,7 +47,7 @@ export const CREW: CrewMember[] = [
     links: [],
     soundcloud: '',
     rooftopStyle: 'house',
-    look: { main: '#ffd23f', accent: '#e8332a', skin: '#ffb38a' },
+    look: { main: '#ffd23f', accent: '#e8332a', skin: '#c08457' },
   },
   {
     id: 'justelelove',
