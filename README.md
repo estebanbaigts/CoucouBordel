@@ -231,7 +231,7 @@ src/
 
 Tout est construit en code, sans fichier `.glb` : la coque est un loft de sections transversales (étrave relevée, poupe arrondie, couleurs de flottaison par sommet), les fenêtres en arche sont extrudées, la cheminée est tournée, la tête de JUSTE LE LOVE est un cœur extrudé, les guirlandes suivent des chaînettes. N'importe quel composant peut être remplacé plus tard par un modèle Blender.
 
-Pour remplacer une mascotte, garder les groupes du rig (`root`, `body`, `head`, `armL`, `armR`, `legL`, `legR`, `prop`) : les animations continueront de fonctionner.
+**Remplacer une mascotte par un modèle Blender** : exporter un `.glb` aux pièces nommées (`body`, `head`, `armL`, `armR`, `legL`, `legR`…), le déposer dans `public/models/` et le déclarer dans `src/config/crew.ts` (champ `model`). Il reprend automatiquement toutes les animations. Mode d'emploi complet : [docs/BLENDER.md](docs/BLENDER.md).
 
 ---
 
@@ -254,6 +254,6 @@ Pour remplacer une mascotte, garder les groupes du rig (`root`, `body`, `head`, 
 ## Pistes suivantes
 
 1. Renseigner les liens SoundCloud du crew et des invités, et les infos manquantes (univers musicaux, réseaux, billetterie).
-2. Remplacer les mascottes par des modèles Blender une fois les références des DJs et des invités reçues.
+2. Remplacer les mascottes par des modèles Blender (voir [docs/BLENDER.md](docs/BLENDER.md)) une fois les références des DJs reçues.
 3. Compression KTX2 / Draco si des assets externes arrivent.
 4. Ajouter les prochains events dès qu'ils sont annoncés.

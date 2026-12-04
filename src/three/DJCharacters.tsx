@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
@@ -10,6 +10,7 @@ import { Soberland, JusteLeLove, Max, Anfybz, Galudgi } from './characters/model
 import { animateCharacter } from './characters/CharacterAnimations'
 import { Hop, type Spot } from './characters/hop'
 import { Static } from './Static'
+import { GlbCharacter } from './characters/GlbCharacter'
 import { ROOFTOP_BOOTH_SPOT } from './guests/StageActs'
 import { BOOTH, CABIN, DECK_TOP, FRONT, MAST, UPPER, WHEEL } from './boat/layout'
 import { PAL } from './materials'
@@ -182,7 +183,13 @@ function Actor({ member, index }: { member: CrewMember; index: number }) {
         }}
       >
         <Static>
-          <Model rig={rig} />
+          {member.model ? (
+            <Suspense fallback={<Model rig={rig} />}>
+              <GlbCharacter rig={rig} url={import.meta.env.BASE_URL + member.model.url} scale={member.model.scale} />
+            </Suspense>
+          ) : (
+            <Model rig={rig} />
+          )}
         </Static>
         {/* zone de clic généreuse et invisible */}
         <mesh position={[0, P.height / 2, 0]}>

@@ -34,6 +34,11 @@ export type CrewMember = {
   rooftopStyle: Style
   /** Couleurs de la figurine. */
   look: { main: string; accent: string; skin: string }
+  /**
+   * Modèle Blender facultatif (.glb déposé dans public/models/), qui remplace la mascotte
+   * dessinée en code. Exemple : { url: 'models/soberland.glb', scale: 1 }. Voir docs/BLENDER.md.
+   */
+  model?: { url: string; scale?: number }
 }
 
 export const CREW: CrewMember[] = [
